@@ -1,0 +1,11 @@
+species_id,common_name,scientific_name,family,region,environment,habitat_zone,min_legal_size_cm,bag_limit,eating_quality,image_filename
+GLB_001,Yellowfin Tuna,Thunnus albacares,Scombridae,Global Tropical & Temperate,Saltwater Pelagic,Open Water Offshore,0,5,5,yellowfin_tuna.webp
+GLB_002,Black Marlin,Istiompax indica,Istiophoridae,Indo-Pacific,Saltwater Pelagic,Continental Shelf & Canyons,0,1,2,black_marlin.webp
+GLB_003,Mahi Mahi (Dolphinfish),Coryphaena hippurus,Coryphaenidae,Global Tropical & Subtropical,Saltwater Pelagic,FADs & Warm Currents,60,10,5,mahi_mahi.webp
+GLB_004,Yellowtail Kingfish,Seriola lalandi,Carangidae,Global Southern Hemisphere & Pacific,Saltwater Pelagic / Reef,Headlands & Offshore Reefs,65,5,4,yellowtail_kingfish.webp
+GLB_005,Blue Marlin,Makaira nigricans,Istiophoridae,Global Tropical & Temperate,Saltwater Pelagic,Deep Offshore Drop-offs,0,1,2,blue_marlin.webp
+GLB_006,Wahoo,Acanthocybium solandri,Scombridae,Global Tropical & Subtropical,Saltwater Pelagic,Reef Edges & Open Ocean,0,5,5,wahoo.webp
+GLB_007,Dusky Flathead,Platycephalus fuscus,Platycephalidae,Australia (East Coast),Estuary / Coastal,Benthic Sand & Mud,36,10,4,dusky_flathead.webp
+GLB_008,Snapper (Australasian),Chrysophrys auratus,Sparidae,Australia / New Zealand,Saltwater Reef,Coastal & Offshore Reefs,30,10,5,snapper.webp
+GLB_009,Mulloway (Jewfish),Argyrosomus japonicus,Sciaenidae,Indo-West Pacific,Estuary / Surf,Deep Holes & Headlands,70,1,4,mulloway.webp
+GLB_010,Australian Bass,Percalates novemaculeata,Percichthyidae,Australia (East Coast),Freshwater / Brackish,Rivers & Impoundments,0,2,3,australian_bass.webp
