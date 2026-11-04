@@ -1,6 +1,9 @@
 {
-  "47178_page": 51,
-  "47273_page": 51,
-  "total_indexed": 11285,
-  "estimated_global_completion_pct": "32.24%"
+  "47178_page": 76,
+  "47273_page": 58,
+  "total_indexed": 14030,
+  "estimated_global_completion_pct": "40.09%",
+  "47178_last_id": 106517,
+  "47273_last_id": 1712992,
+  "47273_exhausted": true
 }
