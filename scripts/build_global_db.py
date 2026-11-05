@@ -1,10 +1,10 @@
 import csv
+import json
 import os
 import sqlite3
 import time
 import urllib.parse
 import urllib.request
-import json
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -13,17 +13,11 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 DB_PATH = DATA_DIR / "wtf_global_fish.db"
 CSV_EXPORT_PATH = DATA_DIR / "global_fish_master_export.csv"
-STATE_PATH = DATA_DIR / "harvest_state.json"
 
-# Wipe any old database or state file so this is a 100% fresh clean build
 if DB_PATH.exists():
     DB_PATH.unlink()
 if CSV_EXPORT_PATH.exists():
     CSV_EXPORT_PATH.unlink()
-if STATE_PATH.exists():
-    STATE_PATH.unlink()
-for extra in DATA_DIR.glob("*.db"):
-    extra.unlink()
 
 EXCLUDE_TERMS = (
     "minnow", "tetra", "guppy", "molly", "platy", "danio", "rasbora", "loach",
@@ -36,29 +30,31 @@ EXCLUDE_TERMS = (
     "glassfish", "rainbowfish", "ricefish", "livebearer", "goldfish", "koi", "discus"
 )
 
-# Top global saltwater & freshwater angling families/genera search queries
 ANGLING_QUERIES = [
     "Scombridae", "Istiophoridae", "Xiphiidae", "Coryphaenidae", "Carangidae",
     "Sparidae", "Lutjanidae", "Serranidae", "Sciaenidae", "Centropomidae",
     "Platycephalidae", "Sillaginidae", "Latidae", "Pomatomidae", "Rachycentridae",
     "Carcharhinidae", "Lamnidae", "Sphyrnidae", "Alopiidae", "Sphyraenidae",
     "Salmonidae", "Esocidae", "Centrarchidae", "Percidae", "Moronidae",
-    "Percichthyidae", "Terapontidae", "glaucosoma", "Arripidae", "Latridae",
-    "Cheilodactylidae", "Lethrinidae", "Haemulidae", "Nemipteridae", "Mullidae",
-    "Labridae", "Scaridae", "Scorpaenidae", "Triglidae", "Gadidae",
-    "Merlucciidae", "Pleuronectidae", "Paralichthyidae", "Bothidae", "Soleidae",
-    "Mugilidae", "Chanidae", "Elopidae", "Megalopidae", "Albulidae",
-    "Trichiuridae", "Gempylidae", "Bramidae", "Zeidae", "Kyphosidae",
-    "Ephippidae", "Siganidae", "Balistidae", "Monacanthidae", "Ictaluridae",
-    "Siluridae", "Clariidae", "Pimelodidae", "Ariidae", "Plotosidae",
-    "Osteoglossidae", "Channidae", "Anguillidae", "Muraenidae", "Congridae"
+    "Percichthyidae", "Terapontidae", "Arripidae", "Latridae", "Lethrinidae",
+    "Haemulidae", "Nemipteridae", "Mullidae", "Labridae", "Scaridae",
+    "Scorpaenidae", "Triglidae", "Gadidae", "Merlucciidae", "Pleuronectidae",
+    "Paralichthyidae", "Bothidae", "Soleidae", "Mugilidae", "Chanidae",
+    "Elopidae", "Megalopidae", "Albulidae", "Trichiuridae", "Gempylidae",
+    "Bramidae", "Zeidae", "Kyphosidae", "Ephippidae", "Siganidae",
+    "Balistidae", "Monacanthidae", "Ictaluridae", "Siluridae", "Clariidae",
+    "Pimelodidae", "Ariidae", "Plotosidae", "Osteoglossidae", "Channidae",
+    "Anguillidae", "Muraenidae", "Congridae", "shark", "marlin", "tuna",
+    "mackerel", "trevally", "snapper", "bream", "flathead", "whiting",
+    "barramundi", "kingfish", "mulloway", "grouper", "cod", "trout", "salmon",
+    "bass", "perch", "catfish", "pike", "carp", "tarpon", "bonefish", "snook"
 ]
 
 
 def fetch_json(url):
     req = urllib.request.Request(
         url,
-        headers={"User-Agent": "WTF-Fish-App-Clean-Builder/2.0"}
+        headers={"User-Agent": "WTF-Fish-App-Clean-Builder/3.0"}
     )
     for attempt in range(3):
         try:
@@ -68,25 +64,8 @@ def fetch_json(url):
             if attempt == 2:
                 print(f"Skipping URL after error: {e}")
                 return None
-            time.sleep(1.5)
+            time.sleep(1.0)
     return None
-
-
-def infer_water_type(family_or_query):
-    fresh = {
-        "Salmonidae", "Esocidae", "Centrarchidae", "Percidae", "Percichthyidae",
-        "Terapontidae", "Ictaluridae", "Siluridae", "Clariidae", "Pimelodidae",
-        "Osteoglossidae", "Channidae"
-    }
-    both = {
-        "Centropomidae", "Latidae", "Moronidae", "Mugilidae", "Chanidae",
-        "Elopidae", "Megalopidae", "Ariidae", "Plotosidae", "Anguillidae"
-    }
-    if family_or_query in fresh:
-        return "Freshwater"
-    if family_or_query in both:
-        return "Saltwater / Estuarine / Freshwater"
-    return "Saltwater"
 
 
 def build_clean_database():
@@ -115,7 +94,6 @@ def build_clean_database():
     rows_to_insert = []
     target_max = 4500
 
-    print("Starting clean angling-only harvest from iNaturalist...")
     for query in ANGLING_QUERIES:
         if len(rows_to_insert) >= target_max:
             break
@@ -124,7 +102,6 @@ def build_clean_database():
             params = urllib.parse.urlencode({
                 "q": query,
                 "rank": "species",
-                "iconic_taxa": "Actinopterygii,Elasmobranchii",
                 "per_page": 200,
                 "page": page
             })
@@ -134,6 +111,10 @@ def build_clean_database():
                 break
 
             for item in data["results"]:
+                iconic = (item.get("iconic_taxon_name") or "")
+                if iconic not in ("Actinopterygii", "Animalia"):
+                    continue
+
                 tid = item.get("id")
                 if not tid or tid in seen_taxon_ids:
                     continue
@@ -154,8 +135,6 @@ def build_clean_database():
 
                 seen_taxon_ids.add(tid)
                 species_id = len(rows_to_insert) + 1
-                water_type = infer_water_type(query)
-                habitat = "Pelagic / Coastal / Reef" if "Saltwater" in water_type else "River / Lake / Impoundment"
 
                 rows_to_insert.append((
                     species_id,
@@ -164,8 +143,8 @@ def build_clean_database():
                     sci_name,
                     aliases,
                     query,
-                    water_type,
-                    habitat,
+                    "Saltwater / Freshwater",
+                    "Pelagic / Reef / Estuarine / River",
                     img_url,
                     wiki_url,
                     obs_count,
@@ -178,9 +157,9 @@ def build_clean_database():
 
             if len(data["results"]) < 200:
                 break
-            time.sleep(0.35)
+            time.sleep(0.25)
 
-        print(f"After '{query}': {len(rows_to_insert)} clean angling species collected")
+        print(f"After '{query}': {len(rows_to_insert)} species collected")
 
     c.executemany("""
         INSERT INTO fish_species_v2 (
@@ -192,7 +171,6 @@ def build_clean_database():
 
     c.execute("CREATE INDEX idx_fish_common ON fish_species_v2(common_name)")
     c.execute("CREATE INDEX idx_fish_sci ON fish_species_v2(scientific_name)")
-    c.execute("CREATE INDEX idx_fish_family ON fish_species_v2(family)")
 
     conn.commit()
     conn.isolation_level = None
@@ -200,9 +178,8 @@ def build_clean_database():
     conn.close()
 
     size_mb = round(os.path.getsize(DB_PATH) / (1024 * 1024), 2)
-    print(f"SUCCESS: Built clean {DB_PATH.name} with {len(rows_to_insert)} angling species ({size_mb} MB)!")
+    print(f"SUCCESS: Built {DB_PATH.name} with {len(rows_to_insert)} species ({size_mb} MB)!")
 
-    # Write clean CSV export
     col_headers = [
         "species_id", "taxon_id", "common_name", "scientific_name", "species_aliases",
         "family", "water_type", "habitat_zone", "primary_image_url", "wikipedia_url",
@@ -212,8 +189,6 @@ def build_clean_database():
         writer = csv.writer(f)
         writer.writerow(col_headers)
         writer.writerows(rows_to_insert)
-
-    print(f"SUCCESS: Exported {CSV_EXPORT_PATH.name}!")
 
 
 if __name__ == "__main__":
