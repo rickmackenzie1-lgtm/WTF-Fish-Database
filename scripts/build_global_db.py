@@ -1,15 +1,12 @@
 import csv
 import os
-import shutil
 import sqlite3
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-MASTER_DB_PATH = BASE_DIR / "data" / "wtf_global_fish.db"
-FF_DB_PATH = BASE_DIR / "data" / "wtf_fishing_master.db"
-FF_CSV_PATH = BASE_DIR / "data" / "wtf_fishing_master_export.csv"
+DB_PATH = BASE_DIR / "data" / "wtf_global_fish.db"
+CSV_EXPORT_PATH = BASE_DIR / "data" / "global_fish_master_export.csv"
 
-# Aquarium, ornamental, and non-edible micro-fish to strip out
 EXCLUDE_TERMS = [
     "minnow", "tetra", "guppy", "molly", "platy", "danio", "rasbora", "loach",
     "corydoras", "pleco", "betta", "killifish", "toothcarp", "pupfish", "darter",
@@ -39,19 +36,13 @@ PRIORITY_FAMILIES = (
 )
 
 
-def build_clean_flutterflow_db():
-    if not MASTER_DB_PATH.exists():
-        raise FileNotFoundError(f"Cannot find master DB at {MASTER_DB_PATH}")
+def strip_database_in_place():
+    if not DB_PATH.exists():
+        raise FileNotFoundError(f"Cannot find {DB_PATH}")
 
-    print(f"Copying {MASTER_DB_PATH.name} -> {FF_DB_PATH.name}...")
-    if FF_DB_PATH.exists():
-        FF_DB_PATH.unlink()
-    shutil.copyfile(MASTER_DB_PATH, FF_DB_PATH)
-
-    conn = sqlite3.connect(FF_DB_PATH)
+    conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
 
-    # 1. Drop any duplicate FTS / search index tables if present
     tables = [
         r[0] for r in c.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
@@ -61,12 +52,10 @@ def build_clean_flutterflow_db():
         if "fts" in t.lower() and t != "fish_species_v2":
             c.execute(f'DROP TABLE IF EXISTS "{t}"')
 
-    # Determine main table name
     main_table = "fish_species_v2" if "fish_species_v2" in tables else tables[0]
     total_before = c.execute(f'SELECT COUNT(*) FROM "{main_table}"').fetchone()[0]
-    print(f"Total rows before filtering: {total_before}")
+    print(f"Starting rows in {DB_PATH.name}: {total_before}")
 
-    # 2. Delete aquarium, ornamental, and tiny non-angling species
     for term in EXCLUDE_TERMS:
         c.execute(
             f'''
@@ -78,7 +67,6 @@ def build_clean_flutterflow_db():
             (f"%{term}%", f"%{term}%", f"%{term}%")
         )
 
-    # Also strip rows explicitly marked as aquarium-only
     c.execute(
         f'''
         DELETE FROM "{main_table}"
@@ -87,11 +75,6 @@ def build_clean_flutterflow_db():
         '''
     )
 
-    after_purge = c.execute(f'SELECT COUNT(*) FROM "{main_table}"').fetchone()[0]
-    print(f"Rows remaining after stripping aquarium/minnow species: {after_purge}")
-
-    # 3. Trim to top angling, edible, and priority families so DB stays strictly < 18.5 MB
-    # (5,200 full 48-column rows = ~17.2 MB after VACUUM, safely under FlutterFlow's 20 MB limit)
     c.execute(
         f'''
         DELETE FROM "{main_table}"
@@ -109,27 +92,25 @@ def build_clean_flutterflow_db():
     final_count = c.execute(f'SELECT COUNT(*) FROM "{main_table}"').fetchone()[0]
     conn.commit()
 
-    # 4. Compact database pages with VACUUM so file size drops below 20 MB
-    print("Running SQLite VACUUM to shrink file size under 20 MB...")
+    print("Shrinking wtf_global_fish.db under 20 MB with VACUUM...")
     c.execute("VACUUM")
     conn.close()
 
-    size_mb = round(os.path.getsize(FF_DB_PATH) / (1024 * 1024), 2)
-    print(f"SUCCESS: {FF_DB_PATH.name} built with {final_count} angling species ({size_mb} MB)!")
+    size_mb = round(os.path.getsize(DB_PATH) / (1024 * 1024), 2)
+    print(f"SUCCESS: {DB_PATH.name} stripped to {final_count} species ({size_mb} MB)!")
 
-    # 5. Export matching clean CSV for Excel inspection
-    conn = sqlite3.connect(FF_DB_PATH)
+    conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     c.execute(f'SELECT * FROM "{main_table}"')
     col_names = [desc[0] for desc in c.description]
     rows = c.fetchall()
-    with open(FF_CSV_PATH, "w", newline="", encoding="utf-8") as f:
+    with open(CSV_EXPORT_PATH, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(col_names)
         writer.writerows(rows)
     conn.close()
-    print(f"Matching CSV saved to {FF_CSV_PATH.name}!")
+    print(f"Updated {CSV_EXPORT_PATH.name} to match!")
 
 
 if __name__ == "__main__":
-    build_clean_flutterflow_db()
+    strip_database_in_place()
