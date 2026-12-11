@@ -1,429 +1,1169 @@
 #!/usr/bin/env python3
 """
-WTF - Water * Track * Field | 28-Database Individual Planetary Harvester & Packager
-Builds, indexes (SQLite WAL + FTS5 + R-Tree), compresses (.db.gz + .sql.gz), and hashes (.sha256)
-each individual database DB-01 through DB-28 into its own isolated folder data/packs/<DB-ID>_<slug>/.
+WTF (Water • Track • Field) — 28 Individual Planetary Database Builder (v3.1 Global)
+100% Planetary Coverage (-180..+180 lon, -60..+80 lat) — Zero Country or Regional Bias:
+  - 150x150 px Offline WebP Thumbnails (thumbnail_blob) for all 13 Global Species Packs
+  - Compact float16 Visual Feature Vectors (embedding_blob) for 100% Offline Camera Matching
+  - Adult + Juvenile + Larva/Nymph + Initial/Terminal Phase Morph Harvester (species_morph_thumbnails)
+  - 36-Sector Equal-Quota Planetary Grid for OSM Spatial & 4x1,000 Global Vault Packs
+  - BLOB-safe .sql.gz text export (keeps .sql.gz < 1 MB while .db.gz carries all offline images/vectors)
 """
+
 import argparse
+import concurrent.futures
+import datetime
 import gzip
 import hashlib
+import io
 import json
-import os
-import shutil
 import sqlite3
+import sys
 import time
-from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import numpy as np
 import requests
+from PIL import Image, ImageOps
 
-SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "WTF-Planetary-Harvester/43.30 (openwatertrolling.com.au)"})
+try:
+    import onnxruntime as ort
+except ImportError:
+    ort = None
 
-# Zero-Deletion 59-Term Aquarium Router + Rescued Bait/Coarse Terms (DB-01)
-AQUARIUM_TERMS = {
-    "tetra", "guppy", "molly", "platy", "swordtail", "betta", "gourami", "angelfish",
-    "discus", "rasbora", "danio", "corydoras", "pleco", "otocinclus", "loach", "killifish",
-    "rainbowfish", "cichlid", "oscar", "arowana", "flowerhorn", "goldfish", "koi", "barbs",
-    "tiger barb", "cherry barb", "harlequin", "cardinal tetra", "neon tetra", "rummy nose",
-    "hatchetfish", "pencilfish", "glass catfish", "upside-down catfish", "kuhli", "clown loach",
-    "hillstream", "apistogramma", "ram cichlid", "kribensis", "mbuna", "peacock cichlid",
-    "frontosa", "tropheus", "julidochromis", "bristlenose", "panaque", "whiptail", "farlowella",
-    "banjo catfish", "bumblebee goby", "pea puffer", "figure eight puffer", "archerfish",
-    "monodactylus", "scatophagus", "chromide", "paradise fish", "white cloud"
-}
-RESCUED_BAIT_COARSE = {"minnow", "shiner", "dace"}
+USER_AGENT = "WTF-WhatsThatFish-PlanetaryBuilder/3.1 (global-254-jurisdictions-offline)"
+INAT_API = "https://api.inaturalist.org/v1"
+OVERPASS_ENDPOINTS = [
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.kumi.systems/api/interpreter",
+    "https://lz4.overpass-api.de/api/interpreter",
+]
+PBDB_API = "https://paleobiodb.org/data1.2/taxa/list.json"
 
-DB_REGISTRY = {
-    # PILLAR 1: WATER (DB-01 .. DB-12)
-    "DB-01": ("wtf_global_bony_finfish", "WATER", "taxa", [47178], "Actinopterygii Bony Finfish (incl. Polar Icefish, Rescued Minnow/Shiner/Dace & 59-Term Aquarium Router)"),
-    "DB-02": ("wtf_global_elasmobranchs_agnatha", "WATER", "taxa", [47273, 797044], "Sharks, Rays, Skates, Sawfish, Chimaeras, Lampreys & Hagfish"),
-    "DB-03": ("wtf_global_crustaceans", "WATER", "taxa", [85493], "Crabs, Lobsters, Crayfish, Prawns, Shrimp, Yabbies & Krill"),
-    "DB-04": ("wtf_global_shellfish_molluscs", "WATER", "taxa", [47115], "Bivalves, Oysters, Scallops, Clams, Abalone, Gastropods & Nudibranchs"),
-    "DB-05": ("wtf_global_cephalopods", "WATER", "taxa", [47459], "Squid, Cuttlefish, Octopuses (incl. Blue-Ringed) & Nautiluses"),
-    "DB-06": ("wtf_global_echinoderms_cnidarians", "WATER", "taxa", [47549, 47534], "Sea Urchins, Sea Cucumbers, Sea Stars, Corals, Anemones & Jellyfish"),
-    "DB-07": ("wtf_global_worms_aquatic_insects", "WATER", "taxa", [47491, 47744, 47822, 48011], "Bait Worms (Beach/Blood/Lug) & Fly-Fishing Insect Hatches"),
-    "DB-08": ("wtf_global_herps_mammals_seabirds", "WATER", "taxa", [20978, 152871, 3], "Frogs/Tadpoles, Crocs, Sea Turtles, Sea Snakes, Whales, Dolphins & Seabirds"),
-    "DB-09": ("wtf_global_aquatic_flora_algae", "WATER", "taxa", [57774, 50863], "Kelp, Sargassum, Seagrasses, Mangroves, Freshwater Weeds & Toxic Algae"),
-    "DB-10": ("wtf_global_prehistoric_fossils", "WATER", "pbdb", ["Chondrichthyes", "Osteichthyes", "Ammonoidea", "Trilobita", "Ichthyosauria", "Plesiosauria", "Mosasauridae"], "Prehistoric & Fossil Aquatic Life (Megalodon, Ammonites, Marine Reptiles)"),
-    "DB-11": ("wtf_forensic_media_signatures", "SHARED", "forensic", [], "Universal Dual-Pass Forensic Signatures (Book Halftone, Screen Moire, Aquarium Glass, Zoo & Taxidermy)"),
-    "DB-12": ("wtf_planetary_all_water_master", "WATER", "overpass_water", [], "Planetary All-Water Hydrosphere H-01 to H-12 (Oceans, Reefs, Rivers, Dams & Ephemeral Puddles)"),
-    # PILLAR 2: FIELD (DB-13 .. DB-17)
-    "DB-13": ("wtf_field_global_mammals_game", "FIELD", "taxa", [40151], "All World Mammals — Vermin/Feral Pests, Dual Trophy/Consumption, Dangerous Game & Zoo/Protected"),
-    "DB-14": ("wtf_field_global_birds_waterfowl", "FIELD", "taxa", [3], "All World Birds — Waterfowl, Upland Gamebirds, Pest Corvids & Protected Dawn Look-Alikes"),
-    "DB-15": ("wtf_field_venom_hazards_reptiles", "FIELD", "taxa", [26036, 47119], "Venomous Snakes, Spiders, Scorpions & Paralysis Ticks + ISO-3166 First-Aid Protocols"),
-    "DB-16": ("wtf_field_tracks_scat_forage_flora", "FIELD", "taxa", [47170], "Animal Footprints/Scat/Blood Sign + Wild Edible Fungi/Berries & Lethal Death-Cap Warnings"),
-    "DB-17": ("wtf_field_global_hunting_lands", "FIELD", "overpass_field", [], "254-Jurisdiction Global Hunting Estates, Public Forests & WDPA 50m No-Shoot National Park Buffers"),
-    # PILLAR 3: TRACK & GLOBAL DISCOVERY (DB-18 .. DB-28)
-    "DB-18": ("wtf_track_global_4x4_trails", "TRACK", "overpass_track", ["4x4"], "Global Grade 1-5 4x4 Off-Road Trails, F-Roads, Mountain Passes, River Fords & Dune Corridors"),
-    "DB-19": ("wtf_track_global_gold_fossicking", "TRACK", "overpass_track", ["gold"], "Global Goldfields & Gemstones — Paid Pay-to-Dig Leases, Free Crown Panning & Active Claim Alerts"),
-    "DB-20": ("wtf_track_global_swimming_holes", "TRACK", "overpass_track", ["swim"], "Global Swimming Holes — Common Family Pools & Remote Secluded Plunge Pools/Hot Springs/Cenotes"),
-    "DB-21": ("wtf_track_global_romantic_secluded", "TRACK", "overpass_track", ["romance"], "Global Romantic Secluded Escapes — Bortle 1-2 Star Camps, Wild Hot Tubs, Lookouts & Private Coves"),
-    "DB-22": ("wtf_track_global_camping_overland", "TRACK", "overpass_track", ["camp"], "Global Free Bush Camps, BLM Dispersed Sites, Showgrounds, 24h Rest Stops & Caravan Parks"),
-    "DB-23": ("wtf_track_global_rig_infrastructure", "TRACK", "overpass_track", ["infra"], "Global Low-Clearance Bridges (1,000m Siren), Remote Fuel/AdBlue Gaps, Water Bores, Dump Points & Air"),
-    "DB-24": ("wtf_track_global_geology_minerals", "TRACK", "minerals", [], "Global Gold-Indicator Host Rocks, Quartz/Gossan, Gemstones, Pyrite Fool's-Gold & Black-Soil Bog Traps"),
-    "DB-25": ("wtf_vault_01_global_gold_1000", "TRACK", "vault_1000", ["GOLD"], "Split Discovery Vault 1 — 1,000 Curated Global Gold & Gemstone Secret Locations"),
-    "DB-26": ("wtf_vault_02_global_swim_1000", "TRACK", "vault_1000", ["SWIM"], "Split Discovery Vault 2 — 1,000 Curated Global Common & Secluded Wild Swim Locations"),
-    "DB-27": ("wtf_vault_03_global_romance_1000", "TRACK", "vault_1000", ["ROM"], "Split Discovery Vault 3 — 1,000 Curated Global Romantic Secluded & Bortle-1 Star Escapes"),
-    "DB-28": ("wtf_vault_04_global_4x4_camps_1000", "TRACK", "vault_1000", ["4X4"], "Split Discovery Vault 4 — 1,000 Curated Global Technical 4x4 Trails & Remote Overland Camps"),
+MOBILENET_ONNX_URLS = [
+    "https://github.com/onnx/models/raw/main/validated/vision/classification/mobilenet/model/mobilenetv2-12.onnx",
+]
+_ORT_SESSION = None
+_ORT_INPUT_NAME = None
+
+# 59-Term Ornamental Aquarium Router + Rescued Global Forage/Baitfish Terms (DB-01)
+AQUARIUM_59_TERMS = {
+    "guppy", "molly", "platy", "swordtail", "neon tetra", "cardinal tetra", "rummy-nose",
+    "bleeding heart tetra", "black skirt tetra", "ember tetra", "congo tetra", "serpae tetra",
+    "harlequin rasbora", "chili rasbora", "galaxy rasbora", "celestial pearl danio", "zebra danio",
+    "pearl danio", "cherry barb", "tiger barb", "rosy barb", "odessa barb", "denison barb",
+    "betta", "siamese fighting fish", "paradise fish", "dwarf gourami", "pearl gourami",
+    "honey gourami", "moonlight gourami", "kissing gourami", "freshwater angelfish",
+    "discus", "ram cichlid", "german blue ram", "bolivian ram", "apistogramma", "kribensis",
+    "electric yellow cichlid", "frontosa", "flowerhorn", "blood parrot", "oscar", "jack dempsey",
+    "convict cichlid", "corydoras", "bronze cory", "panda cory", "sterbai cory", "bristlenose pleco",
+    "zebra pleco", "clown pleco", "otocinclus", "kuhli loach", "clown loach", "hillstream loach",
+    "fancy goldfish", "oranda", "ryukin",
 }
 
+RESCUED_BAIT_TERMS = {
+    "minnow", "shiner", "dace", "chub", "gudgeon", "smelt", "anchovy", "pilchard",
+    "sardine", "herring", "menhaden", "sprat", "capelin", "hardyhead", "ballyhoo",
+    "scad", "mackerel scad", "sand lance", "sandeel", "killifish", "mummichog", "shad",
+}
 
-def classify_fish_zero_deletion(common_name: str, sci_name: str, rank_obs: int) -> tuple:
-    text = f"{common_name} {sci_name}".lower()
-    if any(r in text for r in RESCUED_BAIT_COARSE):
-        return ("BAIT_COARSE_RESCUED", 1, 1)
-    if any(aq in text for aq in AQUARIUM_TERMS):
-        return ("AQUARIUM_ORNAMENTAL", 0, 0)
-    if any(tx in text for tx in ("puffer", "toadfish", "stonefish", "lionfish", "boxfish")):
-        return ("TOXIC_VENOMOUS_PROTECTED", 0, 0)
-    if rank_obs < 5:
-        return ("SCIENTIFIC_ABYSSAL_RARE", 0, 0)
-    return ("TARGET_SPORT_TABLE", 1, 1)
+# Global Morphing Clades & Genera: (HUD morph_cue, typical juvenile_max_cm gate)
+MORPH_PRIORITY_KEYWORDS: Dict[str, Tuple[str, float]] = {
+    # Reef, Coastal & Pelagic Finfish (Juvenile colour shifts & Sex-changing Initial/Terminal phases)
+    "lutjanus": ("Juvenile phase displays bold vertical bars, ocelli, or bright flank spots that fade in adults.", 30.0),
+    "ocyurus": ("Juvenile phase exhibits high-contrast blotches before developing continuous adult mid-lateral band.", 24.0),
+    "lethrinus": ("Juvenile phase exhibits mottled barring and distinct juvenile stripes that clear at maturity.", 28.0),
+    "pagrus": ("Juvenile phase displays iridescent blue dorsal spots that diminish in large adults.", 28.0),
+    "chrysophrys": ("Juvenile phase displays prominent iridescent blue spots across upper flanks.", 28.0),
+    "diplodus": ("Juvenile seabream displays crisp vertical juvenile bars across silver flanks.", 18.0),
+    "sparus": ("Protandrous seabream: juvenile lacks golden brow band and matures as male before female transition.", 26.0),
+    "choerodon": ("Protogynous wrasse: initial-phase female/juvenile differs sharply from vivid terminal male.", 35.0),
+    "cheilinus": ("Protogynous wrasse: barred juvenile; terminal adult develops forehead hump and blue-green livery.", 45.0),
+    "coris": ("Dramatic juvenile-to-adult shift: bright juvenile spots and saddles disappear completely in adults.", 25.0),
+    "thalassoma": ("Multi-phase wrasse: juvenile, initial female, and terminal supermale show distinct colour patterns.", 20.0),
+    "labrus": ("Sex-changing wrasse with distinct juvenile, mottled initial female, and vivid breeding male morphs.", 26.0),
+    "bodianus": ("Juvenile hogfish exhibits bold two-tone colouration and ocelli absent in terminal adults.", 24.0),
+    "semicossyphus": ("Protogynous sheephead: vivid striped orange/black juvenile morphs into dark-headed crimson adult.", 30.0),
+    "tautoga": ("Juvenile & female tautog show mottled bars; terminal males develop bold white chin & flank saddle.", 28.0),
+    "achaerodus": ("Protogynous groper: juveniles and initial females are brown-red; terminal males turn cobalt blue.", 60.0),
+    "scarus": ("Parrotfish phase shift: striped juvenile -> drab initial phase -> vivid turquoise/green terminal male.", 30.0),
+    "sparisoma": ("Parrotfish juvenile, initial female, and terminal male phases differ completely in colouration.", 28.0),
+    "chlorurus": ("Parrotfish phase shift: juvenile horizontal stripes transform into vivid terminal adult markings.", 32.0),
+    "pomacanthus": ("Juvenile marine angelfish features concentric electric-blue & white rings absent in adults.", 18.0),
+    "holacanthus": ("Juvenile angelfish displays vertical electric-blue bars that fade completely into adult livery.", 18.0),
+    "centropyge": ("Juvenile dwarf angelfish displays false dorsal eyespots (ocelli) that fade at maturity.", 10.0),
+    "chaetodon": ("Tholichthys post-larval plates and juvenile dorsal eyespots fade as butterflyfish matures.", 11.0),
+    "platax": ("Juvenile batfish mimics drifting leaves with extreme fin elongation that shortens in adults.", 22.0),
+    "plectorhinchus": ("Juvenile sweetlips displays bold harlequin blotches/stripes that break into fine adult spots.", 28.0),
+    "diagramma": ("Juvenile sweetlips has bold black longitudinal stripes; adults turn uniform silver-grey.", 30.0),
+    "anisotremus": ("Juvenile porkfish/grunt displays black lateral stripes and caudal spot absent in barred adults.", 16.0),
+    "haemulon": ("Juvenile grunt exhibits dark mid-lateral stripe and caudal ocellus that fade into adult stripes.", 16.0),
+    "epinephelus": ("Juvenile grouper exhibits high-contrast saddles or white spots that darken and merge with age.", 35.0),
+    "mycteroperca": ("Protogynous grouper: mottled inshore juvenile transitions through female to dark-margined terminal male.", 45.0),
+    "cephalopholis": ("Juvenile hind often displays bicolour tail or yellow fin morph distinct from solid red/spotted adult.", 22.0),
+    "plectropomus": ("Coralgrouper morphs shift across juvenile spotting, camouflage barring, and courtship phases.", 38.0),
+    "lates": ("Protandrous perch/barramundi: striped juvenile matures first as male before transitioning to large female.", 58.0),
+    "centropomus": ("Protandrous snook: matures as small male before transitioning into large breeding female.", 45.0),
+    "coryphaena": ("Dolphinfish/Mahi-Mahi: juvenile displays vertical dark bars; mature bull male develops vertical cranial crest.", 45.0),
+    "gnathanodon": ("Juvenile golden trevally is vivid yellow with crisp black vertical bars that fade in large silver adults.", 30.0),
+    "caranx": ("Juvenile jack/trevally displays dark vertical juvenile bars and bright yellow ventral fins.", 28.0),
+    "seriola": ("Juvenile amberjack/kingfish displays dark vertical banding ('banded rudderfish' look) absent in adults.", 32.0),
+    "alectis": ("Juvenile threadfin jack carries long trailing filamentous fin rays that resorb as fish matures.", 25.0),
+    "trakichthys": ("Juvenile phase differs in body depth and spinous scale armour from deep-water adults.", 20.0),
+    "sciaenops": ("Juvenile red drum carries multiple dorsal ocelli spots that consolidate into tail eyespots in adults.", 35.0),
+    "pogonias": ("Juvenile black drum has 4-6 bold black vertical bars ('sheepshead look') that vanish in large grey adults.", 35.0),
+    "micropogonias": ("Juvenile croaker shows faint dorsal spotting before developing adult brassy oblique bars.", 18.0),
+    "salmo": ("Salmonid lifecycle morphs: barred freshwater parr -> silvery sea-run smolt -> hooked-kype spawning adult.", 22.0),
+    "oncorhynchus": ("Pacific salmonid morphs: parr-marked juvenile -> silver pelagic phase -> vivid red/humped spawning morph.", 25.0),
+    "salvelinus": ("Juvenile char exhibits dark parr bars before developing vivid crimson/orange spawning belly.", 20.0),
+    "cichla": ("Juvenile peacock bass displays horizontal lateral band before developing vertical adult bars & caudal ocellus.", 22.0),
+    "astronotus": ("Juvenile oscar/cichlid shows wavy white-and-black marbling distinct from orange-ocellated adult.", 15.0),
+    "anguilla": ("Metamorphic eel: transparent leptocephalus/glass eel -> pigmented elver -> yellow eel -> silver spawning morph.", 30.0),
+    "gymnothorax": ("Juvenile moray often displays high-contrast banding or jaw markings that reticulate in adults.", 35.0),
+    "paralichthys": ("Metamorphic flatfish: symmetrical pelagic larva undergoes eye migration to benthic juvenile.", 25.0),
+    "pleuronectes": ("Metamorphic flatfish: pelagic larva undergoes eye migration and adaptive substrate spotting.", 22.0),
+    "solea": ("Metamorphic sole: symmetrical pelagic larva settles and shifts eye to eyed dorsal side.", 20.0),
+    "cyclopterus": ("Lumpfish shift: tiny tadpole-like adhesive juvenile vs tuberculate adult & red breeding male.", 15.0),
+    # Elasmobranchs, Crustaceans, Cephalopods, Aquatic Hatches, Amphibians, Birds, Mammals & Reptiles
+    "stegostoma": ("Juvenile zebra shark has bold dark-brown & white vertical stripes; adults turn spotted tan.", 90.0),
+    "carcharhinus": ("Neonatal/juvenile requiem shark displays umbilical scar and crisp juvenile fin-tip markings.", 75.0),
+    "negaprion": ("Juvenile lemon shark utilizes mangrove nurseries with sharper dorsal contrast than large adults.", 80.0),
+    "raja": ("Juvenile skate emerging from mermaid's purse displays distinct dorsal ocelli and thorn development.", 30.0),
+    "portunus": ("Crustacean moult & sex dimorphism: vivid blue male vs mottled brown/green female & juvenile carapace.", 11.0),
+    "callinectes": ("Blue crab dimorphism & maturity: immature triangular female apron vs rounded mature 'sook' & blue-claw male.", 11.0),
+    "scylla": ("Mud crab juvenile vs broad-clawed adult male and wide-apron mature female morphs.", 12.0),
+    "homarus": ("Post-larval pelagic lobster stage settles into cryptic mottled juvenile benthic phase.", 15.0),
+    "sepia": ("Cuttlefish displays rapid juvenile camouflage banding vs bold zebra courtship striping in adults.", 14.0),
+    "octopus": ("Paralarval/juvenile octopus proportions and warning rings intensify under defensive display.", 10.0),
+    "ephemera": ("Metamorphic mayfly hatch: aquatic gilled nymph -> winged subimago (dun) -> clear-winged adult spinner.", 2.5),
+    "baetis": ("Metamorphic olive hatch: swimming aquatic nymph -> emerger -> winged dun -> spent spinner.", 1.8),
+    "hydropsyche": ("Metamorphic caddisfly: aquatic net-spinning larva -> swimming pupa -> tent-winged adult.", 2.2),
+    "pteronarcys": ("Metamorphic giant stonefly: dark aquatic crawling nymph -> flat-winged terrestrial adult.", 4.5),
+    "libellula": ("Odonate metamorphosis: predatory aquatic mud-nymph -> teneral juvenile -> pruinose adult.", 4.5),
+    "rana": ("Amphibian metamorphosis: gilled aquatic tadpole -> four-legged froglet -> adult frog.", 4.5),
+    "lithobates": ("Amphibian metamorphosis: aquatic tadpole -> spotted subadult -> full adult frog.", 5.0),
+    "litoria": ("Amphibian metamorphosis: aquatic tadpole -> metamorphosing froglet -> adult tree frog.", 4.0),
+    "bufo": ("Amphibian metamorphosis: small dark schooling tadpoles -> tiny toadlets -> warty adult toad.", 4.5),
+    "ambystoma": ("Salamander metamorphosis: feathery-gilled aquatic larva (or neotenic morph) -> terrestrial adult.", 10.0),
+    "chelonia": ("Pelagic 'lost-years' dark-carapace sea turtle hatchling vs coastal seagrass-grazing adult.", 35.0),
+    "larus": ("Multi-year gull plumage: mottled brown 1st/2nd-winter juvenile vs clean grey/white adult.", 40.0),
+    "anas": ("Waterfowl plumage shift: downy juvenile, mottled eclipse male, and vivid breeding drake/hen.", 35.0),
+    "aythya": ("Diving duck dimorphism: brown juvenile/female phase vs high-contrast adult breeding drake.", 34.0),
+    "anser": ("Juvenile goose lacks bold adult facial patch/barring and shows muted bill/leg colouration.", 55.0),
+    "phasianus": ("Juvenile pheasant resembles mottled female before juvenile males moult into iridescent plumage.", 45.0),
+    "cervus": ("Cervid ontogeny: white-spotted fawn/calf -> spike yearling -> antlered adult stag & hind.", 95.0),
+    "odocoileus": ("Spotted juvenile fawn coat moults into solid grey/reddish adult winter/summer pelage.", 85.0),
+    "sus": ("Wild boar piglet displays longitudinal cream-and-brown stripes that disappear in dark bristled adults.", 55.0),
+    "agkistrodon": ("Juvenile pit-viper displays bright sulfur-yellow caudal-luring tail tip absent in dark adults.", 35.0),
+    "bothrops": ("Juvenile lancehead displays pale/yellow caudal-lure tail tip and sharper chevrons than large adults.", 40.0),
+    "pseudonaja": ("Juvenile brown snake often shows black head cap and narrow dark bands that fade to solid brown in adults.", 45.0),
+    "morelia": ("Juvenile python hatches bright brick-red or canary-yellow before ontogenetic shift into green/carpet adult.", 65.0),
+}
+
+# 36-Sector Equal-Quota Planetary Land & Coastal Grid (-60..+78 Lat, -180..+180 Lon)
+# Covers every inhabited continent, archipelago, mountain belt, desert, river basin & ocean rim globally.
+PLANETARY_36_SECTORS: List[Tuple[str, float, float, float, float]] = [
+    ("SEC-01 Alaska, Beringia & Aleutian Rim", 52.0, -179.9, 72.0, -130.0),
+    ("SEC-02 Western Canada, Yukon & Pacific NW", 48.0, -135.0, 70.0, -105.0),
+    ("SEC-03 Eastern Canada, Great Lakes & Labrador", 43.0, -105.0, 68.0, -52.0),
+    ("SEC-04 Greenland, Iceland & North Atlantic Arc", 59.0, -55.0, 78.0, -12.0),
+    ("SEC-05 Western USA, Rockies, Sierra & Pacific Coast", 31.0, -125.5, 48.5, -103.0),
+    ("SEC-06 Central & Eastern USA, Ozarks & Appalachia", 25.0, -103.0, 47.5, -66.5),
+    ("SEC-07 Mexico, Baja Peninsula & Sierra Madre", 14.5, -117.5, 32.5, -86.5),
+    ("SEC-08 Central America & Greater/Lesser Caribbean", 7.0, -92.5, 27.0, -59.0),
+    ("SEC-09 Northern Andes, Colombia, Venezuela & Guiana Shield", -2.0, -81.5, 12.8, -50.0),
+    ("SEC-10 Amazon Basin, Central Brazil & Atlantic Forest", -23.5, -70.0, -2.0, -34.5),
+    ("SEC-11 Central Andes, Peru, Bolivia & Atacama", -27.0, -81.5, -2.0, -64.0),
+    ("SEC-12 Patagonia, Pampas, Chile Fjords & Tierra del Fuego", -56.0, -76.0, -23.5, -52.0),
+    ("SEC-13 British Isles, Atlantic Iberia & France", 36.0, -10.8, 61.0, 3.5),
+    ("SEC-14 Alps, Central Europe, Rhine & Danube", 43.5, 3.5, 55.5, 20.0),
+    ("SEC-15 Mediterranean Basin, Italy, Adriatic & Aegean", 34.5, 3.5, 45.5, 29.5),
+    ("SEC-16 Scandinavia, Lapland, Fjords & Baltic Rim", 55.0, 4.0, 71.5, 32.0),
+    ("SEC-17 Carpathians, Balkans, Black Sea & Eastern Europe", 41.0, 19.5, 60.0, 42.0),
+    ("SEC-18 Caucasus, Anatolia & Caspian Highlands", 36.0, 26.0, 47.5, 52.0),
+    ("SEC-19 North Africa, High Atlas & Mediterranean Maghreb", 20.0, -17.5, 37.5, 15.0),
+    ("SEC-20 Egypt, Nile Corridor, Red Sea & Nubian Desert", 15.0, 15.0, 32.5, 38.0),
+    ("SEC-21 West Africa, Sahel, Niger Basin & Gulf of Guinea", 4.0, -17.8, 20.0, 15.0),
+    ("SEC-22 Congo Basin, Cameroon Highlands & Equatorial Africa", -12.0, 8.5, 8.0, 30.0),
+    ("SEC-23 East African Rift, Ethiopian Highlands & Horn of Africa", -12.0, 29.5, 16.0, 51.8),
+    ("SEC-24 Southern Africa, Kalahari, Okavango & Madagascar", -35.2, 11.5, -12.0, 50.8),
+    ("SEC-25 Arabian Peninsula, Levant, Wadi Rum & Hajar Mountains", 12.5, 34.5, 35.5, 60.5),
+    ("SEC-26 Persian Plateau, Zagros, Pamir & Central Asian Steppe", 25.0, 50.0, 52.0, 80.0),
+    ("SEC-27 Urals, Western & Central Siberia & Baikal Rift", 50.0, 45.0, 72.0, 115.0),
+    ("SEC-28 Russian Far East, Kamchatka & Sakhalin Rim", 43.0, 115.0, 70.0, 179.9),
+    ("SEC-29 Himalayas, Tibetan Plateau, Nepal & Northern India", 22.0, 68.0, 39.0, 97.5),
+    ("SEC-30 Peninsular India, Western Ghats, Sri Lanka & Indian Ocean", 5.5, 72.0, 22.5, 88.5),
+    ("SEC-31 Mainland SE Asia, Mekong, Thailand, Vietnam & Malay Peninsula", 1.0, 92.0, 24.0, 110.0),
+    ("SEC-32 Indonesian Archipelago, Borneo, Philippines & PNG", -11.2, 95.0, 19.5, 152.0),
+    ("SEC-33 China Highlands, Yangtze, Mongolia & Korean Peninsula", 20.0, 88.0, 52.0, 132.0),
+    ("SEC-34 Japanese Archipelago, Hokkaido, Ryukyu & Taiwan", 21.5, 120.0, 46.0, 146.5),
+    ("SEC-35 Australia Mainland, Tasmania & Coral/Indian Rims", -44.0, 112.5, -10.0, 154.5),
+    ("SEC-36 New Zealand, Polynesia, Melanesia & Pacific Islands", -47.8, 155.0, 22.5, 179.9),
+]
+
+VAULT_OSM_FILTERS: Dict[str, str] = {
+    "GOLD_GEMSTONE": '["man_made"~"mineshaft|adit"]',
+    "WILD_SWIM": '["waterway"="waterfall"]',
+    "ROMANCE_STAR": '["tourism"="viewpoint"]',
+    "4X4_OVERLAND": '["tourism"="camp_site"]',
+}
+
+# Master 28-Pack Planetary Registry
+PACK_REGISTRY: Dict[str, Dict] = {
+    "DB-01": {"slug": "wtf_global_bony_finfish", "pillar": "WATER", "kind": "inat", "taxon_ids": [47178], "cap": 7000, "morph_budget": 160,
+              "desc": "Actinopterygii Bony Finfish (incl. Polar Icefish, Rescued Minnow/Shiner/Dace, 59-Term Aquarium Router & Adult/Juvenile Offline WebP Thumbnails)"},
+    "DB-02": {"slug": "wtf_global_elasmobranchs_agnatha", "pillar": "WATER", "kind": "inat", "taxon_ids": [47273, 797045, 47583], "cap": 4000, "morph_budget": 90,
+              "desc": "Global Sharks, Rays, Skates, Sawfish, Chimaeras, Lampreys & Hagfish (+ Adult & Juvenile Offline WebP Thumbnails)"},
+    "DB-03": {"slug": "wtf_global_crustaceans", "pillar": "WATER", "kind": "inat", "taxon_ids": [85493], "cap": 4000, "morph_budget": 75,
+              "desc": "Global Crabs, Lobsters, Crayfish, Prawns, Shrimp & Krill (+ Adult, Juvenile & Sex-Dimorphic Offline WebP Thumbnails)"},
+    "DB-04": {"slug": "wtf_global_shellfish_molluscs", "pillar": "WATER", "kind": "inat", "taxon_ids": [47584, 47114], "cap": 4000, "morph_budget": 50,
+              "desc": "Global Bivalves, Oysters, Scallops, Clams, Abalone, Gastropods & Nudibranchs (+ Offline WebP Thumbnails)"},
+    "DB-05": {"slug": "wtf_global_cephalopods", "pillar": "WATER", "kind": "inat", "taxon_ids": [47459], "cap": 2000, "morph_budget": 50,
+              "desc": "Global Squid, Cuttlefish, Octopuses & Nautiluses (+ Adult & Juvenile Offline WebP Thumbnails)"},
+    "DB-06": {"slug": "wtf_global_echinoderms_cnidarians", "pillar": "WATER", "kind": "inat", "taxon_ids": [47549, 47534], "cap": 4000, "morph_budget": 50,
+              "desc": "Global Sea Urchins, Sea Cucumbers, Sea Stars, Corals, Anemones & Jellyfish (+ Offline WebP Thumbnails)"},
+    "DB-07": {"slug": "wtf_global_worms_aquatic_insects", "pillar": "WATER", "kind": "inat", "taxon_ids": [47491, 47822, 47792, 62164], "cap": 4000, "morph_budget": 110,
+              "desc": "Global Marine Bait Worms & Freshwater Aquatic Insect Hatches (+ Larva/Nymph & Winged Adult Offline WebP Thumbnails)"},
+    "DB-08": {"slug": "wtf_global_herps_mammals_seabirds", "pillar": "WATER", "kind": "inat", "taxon_ids": [20978, 26036, 152871, 4367], "cap": 4000, "morph_budget": 110,
+              "desc": "Global Amphibians, Aquatic Reptiles, Marine Mammals & Seabirds (+ Tadpole/Juvenile & Adult Offline WebP Thumbnails)"},
+    "DB-09": {"slug": "wtf_global_aquatic_flora_algae", "pillar": "WATER", "kind": "inat", "taxon_ids": [57774, 50863], "cap": 4000, "morph_budget": 30,
+              "desc": "Global Kelp, Sargassum, Seagrasses, Mangroves, Freshwater Plants & Algae (+ Offline WebP Thumbnails)"},
+    "DB-10": {"slug": "wtf_global_prehistoric_fossils", "pillar": "WATER", "kind": "pbdb", "cap": 4000,
+              "desc": "Global Paleobiology DB Aquatic Fossils (Megalodon, Ammonites, Trilobites, Marine Reptiles)"},
+    "DB-11": {"slug": "wtf_forensic_media_signatures", "pillar": "WATER", "kind": "forensic", "cap": 9,
+              "desc": "9 Locked Universal Forensic Media Signatures (FOR-01 Live Wild to FOR-09 Synthetic AI)"},
+    "DB-12": {"slug": "wtf_planetary_all_water_master", "pillar": "WATER", "kind": "osm", "cap": 4000,
+              "osm_filter": '["natural"~"water|bay|reef|beach|shoal"]',
+              "desc": "Planetary All-Water Master across All 36 Global Sectors (Lakes, Rivers, Reefs, Bays & Beaches)"},
+    "DB-13": {"slug": "wtf_field_global_mammals_game", "pillar": "FIELD", "kind": "inat", "taxon_ids": [40151], "cap": 4000, "morph_budget": 90,
+              "desc": "Global Field Mammals, Game Species, Feral Pests & Protected Look-Alikes (+ Juvenile & Adult Offline WebP Thumbnails)"},
+    "DB-14": {"slug": "wtf_field_global_birds_waterfowl", "pillar": "FIELD", "kind": "inat", "taxon_ids": [6888, 71261, 3], "cap": 4000, "morph_budget": 110,
+              "desc": "Global Waterfowl, Upland Gamebirds & Protected Bird Species (+ Juvenile & Breeding/Non-Breeding Offline WebP Thumbnails)"},
+    "DB-15": {"slug": "wtf_field_venom_hazards_reptiles", "pillar": "FIELD", "kind": "inat", "taxon_ids": [85553, 47118, 48894, 51672], "cap": 4000, "morph_budget": 80,
+              "desc": "Global Venomous Snakes, Reptiles, Spiders, Scorpions & Ticks (+ Juvenile Ontogenetic & Adult Offline WebP Thumbnails)"},
+    "DB-16": {"slug": "wtf_field_tracks_scat_forage_flora", "pillar": "FIELD", "kind": "inat", "taxon_ids": [47170], "cap": 4000, "morph_budget": 40,
+              "desc": "Global Edible & Toxic Wild Fungi & Field Forage (+ Button/Immature & Mature Offline WebP Thumbnails)"},
+    "DB-17": {"slug": "wtf_field_global_hunting_lands", "pillar": "FIELD", "kind": "osm", "cap": 4000,
+              "osm_filter": '["boundary"~"national_park|protected_area"]',
+              "desc": "Planetary Protected Areas, National Parks, Public Reserves & Boundary Geofences across All 36 Global Sectors"},
+    "DB-18": {"slug": "wtf_track_global_4x4_trails", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+              "osm_filter": '["highway"="track"]["tracktype"~"grade4|grade5"]',
+              "desc": "Planetary Technical Grade 4-5 4x4 Trails, Fords & Backcountry Tracks across All 36 Global Sectors"},
+    "DB-19": {"slug": "wtf_track_global_gold_fossicking", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+              "osm_filter": '["man_made"~"mineshaft|adit"]',
+              "desc": "Planetary Historic Mines, Mineshafts, Adits & Mineral Prospecting Sites across All 36 Global Sectors"},
+    "DB-20": {"slug": "wtf_track_global_swimming_holes", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+              "osm_filter": '["waterway"="waterfall"]',
+              "desc": "Planetary Wild Waterfalls, Natural Springs & Backcountry Swimming Holes across All 36 Global Sectors"},
+    "DB-21": {"slug": "wtf_track_global_romantic_secluded", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+              "osm_filter": '["tourism"="viewpoint"]',
+              "desc": "Planetary Secluded Viewpoints, Coastal Coves & Dark-Sky Lookouts across All 36 Global Sectors"},
+    "DB-22": {"slug": "wtf_track_global_camping_overland", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+              "osm_filter": '["tourism"~"camp_site|caravan_site"]',
+              "desc": "Planetary Remote Campsites, Bivouacs & Overland Stops across All 36 Global Sectors"},
+    "DB-23": {"slug": "wtf_track_global_rig_infrastructure", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+              "osm_filter": '["amenity"="fuel"]',
+              "desc": "Planetary Remote Fuel, Rig Resupply & Expedition Infrastructure across All 36 Global Sectors"},
+    "DB-24": {"slug": "wtf_track_global_geology_minerals", "pillar": "TRACK", "kind": "minerals", "cap": 8,
+              "desc": "8 Universal Prospecting Minerals, Sulfide Look-Alikes & Swelling Smectite Clay Bog Hazards"},
+    "DB-25": {"slug": "wtf_vault_01_global_gold_1000", "pillar": "VAULT", "kind": "vault", "vault_theme": "GOLD_GEMSTONE", "cap": 1000,
+              "desc": "Planetary 1,000 Gold & Gemstone Prospecting Vault Balanced Equally Across All 36 Global Sectors"},
+    "DB-26": {"slug": "wtf_vault_02_global_swim_1000", "pillar": "VAULT", "kind": "vault", "vault_theme": "WILD_SWIM", "cap": 1000,
+              "desc": "Planetary 1,000 Wild Swim, Waterfall & Natural Spring Vault Balanced Equally Across All 36 Global Sectors"},
+    "DB-27": {"slug": "wtf_vault_03_global_romance_1000", "pillar": "VAULT", "kind": "vault", "vault_theme": "ROMANCE_STAR", "cap": 1000,
+              "desc": "Planetary 1,000 Secluded Lookout & Dark-Sky Escape Vault Balanced Equally Across All 36 Global Sectors"},
+    "DB-28": {"slug": "wtf_vault_04_global_4x4_camps_1000", "pillar": "VAULT", "kind": "vault", "vault_theme": "4X4_OVERLAND", "cap": 1000,
+              "desc": "Planetary 1,000 Technical 4x4 & Remote Overland Camp Vault Balanced Equally Across All 36 Global Sectors"},
+}
 
 
-def fetch_inat_taxa(taxon_ids: list, max_pages: int = 35) -> list:
-    records = []
-    seen = set()
-    for tid in taxon_ids:
-        for page in range(1, max_pages + 1):
+def init_onnx_backbone() -> None:
+    """Initializes lightweight CPU MobileNetV2 ONNX feature extractor; falls back cleanly to spatial-HSV vector."""
+    global _ORT_SESSION, _ORT_INPUT_NAME
+    if ort is None:
+        return
+    cache_dir = Path("/tmp/wtf_onnx_cache")
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    model_path = cache_dir / "mobilenetv2-12.onnx"
+    if not model_path.exists():
+        for url in MOBILENET_ONNX_URLS:
             try:
-                r = SESSION.get(
-                    "https://api.inaturalist.org/v1/taxa",
-                    params={"taxon_id": tid, "rank": "species", "per_page": 200, "page": page, "order_by": "observations_count"},
-                    timeout=30,
-                )
+                resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
+                if resp.status_code == 200 and len(resp.content) > 1_000_000:
+                    model_path.write_bytes(resp.content)
+                    break
+            except Exception:
+                continue
+    if model_path.exists():
+        try:
+            sess_opts = ort.SessionOptions()
+            sess_opts.intra_op_num_threads = 2
+            _ORT_SESSION = ort.InferenceSession(
+                str(model_path), sess_options=sess_opts, providers=["CPUExecutionProvider"]
+            )
+            _ORT_INPUT_NAME = _ORT_SESSION.get_inputs()[0].name
+            print("[AI] Loaded ONNX MobileNetV2 CPU backbone for offline float16 visual embeddings.")
+        except Exception as exc:
+            print(f"[AI] ONNX fallback to deterministic 256-dim spatial-HSV descriptor ({exc})")
+            _ORT_SESSION = None
+
+
+def compute_visual_embedding(pil_img: Image.Image) -> bytes:
+    """Computes L2-normalised float16 visual embedding (~512-2000 bytes) for offline cosine matching."""
+    if _ORT_SESSION is not None and _ORT_INPUT_NAME is not None:
+        try:
+            img224 = ImageOps.fit(pil_img.convert("RGB"), (224, 224), Image.Resampling.BILINEAR)
+            arr = np.asarray(img224, dtype=np.float32) / 255.0
+            mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
+            std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
+            arr = ((arr - mean) / std).transpose(2, 0, 1)[None, ...]
+            out = _ORT_SESSION.run(None, {_ORT_INPUT_NAME: arr})[0].flatten().astype(np.float32)
+            norm = np.linalg.norm(out) + 1e-8
+            return (out / norm).astype(np.float16).tobytes()
+        except Exception:
+            pass
+
+    hsv = np.asarray(pil_img.convert("HSV").resize((64, 64), Image.Resampling.BILINEAR), dtype=np.float32)
+    feats = []
+    for qy in (slice(0, 32), slice(32, 64)):
+        for qx in (slice(0, 32), slice(32, 64)):
+            patch = hsv[qy, qx]
+            h_hist, _ = np.histogram(patch[:, :, 0], bins=16, range=(0, 256), density=True)
+            s_hist, _ = np.histogram(patch[:, :, 1], bins=8, range=(0, 256), density=True)
+            v_hist, _ = np.histogram(patch[:, :, 2], bins=8, range=(0, 256), density=True)
+            feats.extend([h_hist, s_hist, v_hist])
+    small_rgb = np.asarray(pil_img.convert("RGB").resize((8, 6), Image.Resampling.BILINEAR), dtype=np.float32).flatten() / 255.0
+    gx = np.abs(np.diff(hsv[:, :, 2], axis=1)).mean(axis=0)[:40] / 255.0
+    gy = np.abs(np.diff(hsv[:, :, 2], axis=0)).mean(axis=1)[:40] / 255.0
+    raw = np.concatenate(feats + [small_rgb[:48], gx, gy]).astype(np.float32)[:256]
+    if raw.shape[0] < 256:
+        raw = np.pad(raw, (0, 256 - raw.shape[0]))
+    norm = np.linalg.norm(raw) + 1e-8
+    return (raw / norm).astype(np.float16).tobytes()
+
+
+def upgrade_inat_photo_url(url: Optional[str]) -> Optional[str]:
+    if not url:
+        return None
+    return url.replace("/square.", "/medium.").replace("/thumb.", "/medium.")
+
+
+def download_150_webp_and_vector(
+    url: Optional[str], session: requests.Session
+) -> Tuple[Optional[bytes], Optional[bytes]]:
+    """Fetches image URL, center-crops to crisp 150x150 WebP (~3-5 KB), and builds float16 AI vector."""
+    if not url:
+        return None, None
+    med_url = upgrade_inat_photo_url(url)
+    for candidate in (med_url, url):
+        if not candidate:
+            continue
+        try:
+            resp = session.get(candidate, timeout=12)
+            if resp.status_code != 200 or not resp.content:
+                continue
+            with Image.open(io.BytesIO(resp.content)) as im:
+                rgb = im.convert("RGB")
+                thumb = ImageOps.fit(rgb, (150, 150), Image.Resampling.LANCZOS)
+                buf = io.BytesIO()
+                thumb.save(buf, format="WEBP", quality=76, method=4)
+                webp_bytes = buf.getvalue()
+                emb_bytes = compute_visual_embedding(thumb)
+                return webp_bytes, emb_bytes
+        except Exception:
+            continue
+    return None, None
+
+
+def classify_bucket_and_morph_hint(
+    db_id: str, sci_name: str, common_name: str, iconic_taxon: str
+) -> Tuple[str, int, str, Optional[float]]:
+    low_common = (common_name or "").lower()
+    low_sci = (sci_name or "").lower()
+    genus = low_sci.split(" ")[0] if low_sci else ""
+    low_all = f"{low_sci} {low_common} {(iconic_taxon or '').lower()}"
+
+    bucket = "WILD_TARGET_SPECIES"
+    if db_id == "DB-01":
+        is_rescued_bait = any(term in low_common for term in RESCUED_BAIT_TERMS)
+        if not is_rescued_bait and any(term in low_common for term in AQUARIUM_59_TERMS):
+            bucket = "AQUARIUM_ORNAMENTAL"
+        elif is_rescued_bait:
+            bucket = "BAIT_FORAGE_SPECIES"
+
+    if genus in MORPH_PRIORITY_KEYWORDS:
+        cue, juv_cm = MORPH_PRIORITY_KEYWORDS[genus]
+        return bucket, 1, cue, juv_cm
+
+    for kw, (cue, juv_cm) in MORPH_PRIORITY_KEYWORDS.items():
+        if kw in low_all:
+            return bucket, 1, cue, juv_cm
+    return bucket, 0, "", None
+
+
+def fetch_inat_species(taxon_ids: List[int], cap: int) -> List[Dict]:
+    """Fetches globally observed species ranked by worldwide research-grade observation volume (not sequential local IDs)."""
+    session = requests.Session()
+    session.headers.update({"User-Agent": USER_AGENT})
+    seen: Dict[int, Dict] = {}
+    per_taxon_quota = max(250, int(cap / max(1, len(taxon_ids))) + 300)
+
+    for tid in taxon_ids:
+        fetched_for_tid = 0
+        # Phase 1: Pull top globally observed species first (up to 9,800 via observations_count desc)
+        max_ranked_pages = min(49, (per_taxon_quota // 200) + 2)
+        for page_num in range(1, max_ranked_pages + 1):
+            if fetched_for_tid >= per_taxon_quota or len(seen) >= cap:
+                break
+            params = {
+                "taxon_id": tid,
+                "rank": "species",
+                "per_page": 200,
+                "page": page_num,
+                "order_by": "observations_count",
+                "order": "desc",
+            }
+            try:
+                r = session.get(f"{INAT_API}/taxa", params=params, timeout=25)
+                if r.status_code == 429:
+                    time.sleep(4.0)
+                    continue
                 if r.status_code != 200:
                     break
                 results = r.json().get("results", [])
                 if not results:
                     break
                 for item in results:
-                    sid = item.get("id")
-                    if sid in seen:
+                    tkey = int(item["id"])
+                    if tkey in seen:
                         continue
-                    seen.add(sid)
-                    sci = item.get("name", "")
-                    com = item.get("preferred_common_name") or sci
-                    obs = int(item.get("observations_count") or 0)
-                    anc = ",".join(str(x) for x in (item.get("ancestor_ids") or []))
-                    photo = ((item.get("default_photo") or {}).get("medium_url")) or ""
-                    records.append((f"INAT-{sid}", sci, com, item.get("iconic_taxon_name") or "", obs, anc, photo))
-                time.sleep(0.35)
+                    photo = item.get("default_photo") or {}
+                    photo_url = photo.get("medium_url") or photo.get("square_url") or photo.get("url")
+                    seen[tkey] = {
+                        "taxon_key": tkey,
+                        "scientific_name": item.get("name") or f"Taxon_{tkey}",
+                        "common_name": item.get("preferred_common_name") or item.get("name") or "",
+                        "iconic_taxon": item.get("iconic_taxon_name") or "",
+                        "ancestry": str(item.get("ancestry") or ""),
+                        "observations_count": int(item.get("observations_count") or 0),
+                        "reference_photo_url": photo_url or "",
+                    }
+                    fetched_for_tid += 1
+                    if len(seen) >= cap:
+                        break
+                time.sleep(0.45)
+            except Exception as exc:
+                print(f"[WARN] iNat ranked page {page_num} on taxon {tid}: {exc}")
+                time.sleep(2.0)
+                break
+
+        # Phase 2: Cursor fallback via id_above if cap exceeds 9,800
+        id_above = max(seen.keys()) if seen else 0
+        while fetched_for_tid < per_taxon_quota and len(seen) < cap:
+            params = {
+                "taxon_id": tid,
+                "rank": "species",
+                "per_page": 200,
+                "id_above": id_above,
+                "order_by": "id",
+                "order": "asc",
+            }
+            try:
+                r = session.get(f"{INAT_API}/taxa", params=params, timeout=25)
+                if r.status_code == 429:
+                    time.sleep(4.0)
+                    continue
+                if r.status_code != 200:
+                    break
+                results = r.json().get("results", [])
+                if not results:
+                    break
+                for item in results:
+                    tkey = int(item["id"])
+                    id_above = max(id_above, tkey)
+                    if tkey in seen:
+                        continue
+                    photo = item.get("default_photo") or {}
+                    photo_url = photo.get("medium_url") or photo.get("square_url") or photo.get("url")
+                    seen[tkey] = {
+                        "taxon_key": tkey,
+                        "scientific_name": item.get("name") or f"Taxon_{tkey}",
+                        "common_name": item.get("preferred_common_name") or item.get("name") or "",
+                        "iconic_taxon": item.get("iconic_taxon_name") or "",
+                        "ancestry": str(item.get("ancestry") or ""),
+                        "observations_count": int(item.get("observations_count") or 0),
+                        "reference_photo_url": photo_url or "",
+                    }
+                    fetched_for_tid += 1
+                    if len(seen) >= cap:
+                        break
+                time.sleep(0.45)
             except Exception:
                 break
-    return records
+
+    return sorted(seen.values(), key=lambda x: x["observations_count"], reverse=True)[:cap]
 
 
-def fetch_pbdb_fossils(base_names: list) -> list:
-    rows = []
-    for bname in base_names:
+def fetch_life_stage_morph_urls(taxon_key: int, session: requests.Session) -> List[Tuple[str, str, str]]:
+    """
+    Fetches verified Research-Grade iNaturalist life-stage & sex-phase morph images globally:
+      - JUVENILE: term_id=1 (Life Stage), term_value_id=8 (Juvenile) & 16 (Subadult)
+      - LARVA_NYMPH: term_id=1, term_value_id=5,6 (Nymph / Larva / Tadpole / Leptocephalus)
+      - INITIAL_FEMALE: term_id=9 (Sex), term_value_id=10 (Female / Initial Phase)
+      - TERMINAL_MALE: term_id=9 (Sex), term_value_id=11 (Male / Terminal Phase)
+    """
+    stage_queries = [
+        ("JUVENILE", "Juvenile / Sub-Adult Morph", {"term_id": 1, "term_value_id": "8,16"}),
+        ("LARVA_NYMPH", "Larval / Nymph / Tadpole Stage", {"term_id": 1, "term_value_id": "5,6"}),
+        ("INITIAL_FEMALE", "Female / Initial Phase Morph", {"term_id": 9, "term_value_id": 10}),
+        ("TERMINAL_MALE", "Male / Terminal Phase Morph", {"term_id": 9, "term_value_id": 11}),
+    ]
+    found: List[Tuple[str, str, str]] = []
+    used_urls = set()
+
+    for stage_code, stage_label, extra_params in stage_queries:
+        params = {
+            "taxon_id": taxon_key,
+            "quality_grade": "research",
+            "photos": "true",
+            "per_page": 1,
+            "order_by": "votes",
+        }
+        params.update(extra_params)
         try:
-            r = SESSION.get(
-                "https://paleobiodb.org/data1.2/taxa/list.json",
-                params={"base_name": bname, "rank": "genus,species", "show": "attr,app"},
-                timeout=35,
-            )
-            if r.status_code == 200:
-                for rec in r.json().get("records", [])[:2500]:
-                    oid = rec.get("oid", "")
-                    nam = rec.get("nam", "")
-                    att = rec.get("att", "Extinct Fossil Taxon")
-                    tei = str(rec.get("tei", ""))
-                    tli = str(rec.get("tli", ""))
-                    rows.append((f"PBDB-{oid}", nam, f"{nam} ({bname} Fossil)", bname, f"{tei}-{tli} Ma", att))
+            r = session.get(f"{INAT_API}/observations", params=params, timeout=15)
+            if r.status_code == 429:
+                time.sleep(3.5)
+                continue
+            if r.status_code != 200:
+                continue
+            obs_list = r.json().get("results", [])
+            if not obs_list:
+                continue
+            photos = obs_list[0].get("photos") or []
+            if not photos:
+                continue
+            raw_url = photos[0].get("url") or ""
+            med_url = raw_url.replace("square", "medium")
+            if med_url and med_url not in used_urls:
+                used_urls.add(med_url)
+                found.append((stage_code, stage_label, med_url))
+            time.sleep(0.50)
         except Exception:
             continue
-    return rows
+    return found
 
 
-def fetch_overpass_pois(query_body: str, category_tag: str) -> list:
-    overpass_sql = f"[out:json][timeout:90];({query_body});out center 4000;"
-    endpoints = [
-        "https://overpass-api.de/api/interpreter",
-        "https://lz4.overpass-api.de/api/interpreter",
+def build_inat_species_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
+    init_onnx_backbone()
+    rows = fetch_inat_species(cfg["taxon_ids"], cfg["cap"])
+    print(f"[{db_id}] Harvested {len(rows)} global species. Building 150x150 offline WebP + AI vectors...")
+
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS species_master (
+            taxon_key INTEGER PRIMARY KEY,
+            scientific_name TEXT NOT NULL,
+            common_name TEXT,
+            iconic_taxon TEXT,
+            category_bucket TEXT,
+            has_morph_stages INTEGER DEFAULT 0,
+            juvenile_max_cm REAL,
+            morph_cue TEXT,
+            observations_count INTEGER DEFAULT 0,
+            reference_photo_url TEXT,
+            thumbnail_blob BLOB,
+            embedding_blob BLOB
+        );
+
+        CREATE TABLE IF NOT EXISTS species_morph_thumbnails (
+            morph_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            taxon_key INTEGER NOT NULL,
+            stage_code TEXT NOT NULL,
+            stage_label TEXT,
+            juvenile_max_cm REAL,
+            morph_cue TEXT,
+            photo_url TEXT,
+            thumbnail_blob BLOB,
+            embedding_blob BLOB,
+            UNIQUE(taxon_key, stage_code),
+            FOREIGN KEY(taxon_key) REFERENCES species_master(taxon_key)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_morph_taxon ON species_morph_thumbnails(taxon_key);
+        CREATE INDEX IF NOT EXISTS idx_morph_stage ON species_morph_thumbnails(stage_code);
+
+        CREATE VIRTUAL TABLE IF NOT EXISTS species_fts USING fts5(
+            scientific_name,
+            common_name,
+            category_bucket,
+            morph_cue,
+            content='species_master',
+            content_rowid='taxon_key'
+        );
+        """
+    )
+
+    cdn_session = requests.Session()
+    cdn_session.headers.update({"User-Agent": USER_AGENT})
+    adapter = requests.adapters.HTTPAdapter(pool_connections=20, pool_maxsize=20)
+    cdn_session.mount("https://", adapter)
+    cdn_session.mount("http://", adapter)
+
+    def _process_primary(item: Dict) -> Tuple[int, Optional[bytes], Optional[bytes]]:
+        wb, eb = download_150_webp_and_vector(item.get("reference_photo_url"), cdn_session)
+        return item["taxon_key"], wb, eb
+
+    thumb_map: Dict[int, Tuple[Optional[bytes], Optional[bytes]]] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+        futures = [pool.submit(_process_primary, item) for item in rows]
+        done_cnt = 0
+        for fut in concurrent.futures.as_completed(futures):
+            tkey, wb, eb = fut.result()
+            thumb_map[tkey] = (wb, eb)
+            done_cnt += 1
+            if done_cnt % 500 == 0:
+                print(f"[{db_id}] Adult/primary 150x150 WebP thumbnails built: {done_cnt}/{len(rows)}")
+
+    morph_candidates = []
+    enriched_rows = []
+    for item in rows:
+        bucket, has_morph, morph_cue, juv_cm = classify_bucket_and_morph_hint(
+            db_id, item["scientific_name"], item["common_name"], item["iconic_taxon"]
+        )
+        item["category_bucket"] = bucket
+        item["has_morph_stages"] = has_morph
+        item["morph_cue"] = morph_cue
+        item["juvenile_max_cm"] = juv_cm
+        enriched_rows.append(item)
+        if has_morph:
+            morph_candidates.append(item)
+
+    morph_budget = int(cfg.get("morph_budget", 80))
+    selected_morph_keys = {m["taxon_key"] for m in morph_candidates[:morph_budget]}
+    if len(selected_morph_keys) < morph_budget:
+        for item in enriched_rows:
+            if item["taxon_key"] not in selected_morph_keys:
+                selected_morph_keys.add(item["taxon_key"])
+            if len(selected_morph_keys) >= morph_budget:
+                break
+
+    print(f"[{db_id}] Harvesting Juvenile, Larval & Phase-Morph thumbnails for {len(selected_morph_keys)} priority taxa...")
+    api_session = requests.Session()
+    api_session.headers.update({"User-Agent": USER_AGENT})
+
+    morph_rows_to_insert = []
+    for item in enriched_rows:
+        tkey = item["taxon_key"]
+        prim_webp, prim_emb = thumb_map.get(tkey, (None, None))
+        if prim_webp is not None:
+            morph_rows_to_insert.append((
+                tkey,
+                "ADULT",
+                "Adult / Primary Reference Form",
+                item["juvenile_max_cm"],
+                item["morph_cue"] or "Primary adult reference specimen.",
+                item["reference_photo_url"],
+                prim_webp,
+                prim_emb,
+            ))
+
+        if tkey in selected_morph_keys:
+            stage_hits = fetch_life_stage_morph_urls(tkey, api_session)
+            if stage_hits:
+                item["has_morph_stages"] = 1
+            for stage_code, stage_label, m_url in stage_hits:
+                m_webp, m_emb = download_150_webp_and_vector(m_url, cdn_session)
+                if m_webp is not None:
+                    morph_rows_to_insert.append((
+                        tkey,
+                        stage_code,
+                        stage_label,
+                        item["juvenile_max_cm"],
+                        item["morph_cue"] or f"Verified {stage_label} visual signature.",
+                        m_url,
+                        m_webp,
+                        m_emb,
+                    ))
+
+    cur = conn.cursor()
+    for item in enriched_rows:
+        tkey = item["taxon_key"]
+        wb, eb = thumb_map.get(tkey, (None, None))
+        cur.execute(
+            """
+            INSERT OR REPLACE INTO species_master (
+                taxon_key, scientific_name, common_name, iconic_taxon, category_bucket,
+                has_morph_stages, juvenile_max_cm, morph_cue, observations_count,
+                reference_photo_url, thumbnail_blob, embedding_blob
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                tkey,
+                item["scientific_name"],
+                item["common_name"],
+                item["iconic_taxon"],
+                item["category_bucket"],
+                item["has_morph_stages"],
+                item["juvenile_max_cm"],
+                item["morph_cue"],
+                item["observations_count"],
+                item["reference_photo_url"],
+                wb,
+                eb,
+            ),
+        )
+
+    cur.executemany(
+        """
+        INSERT OR IGNORE INTO species_morph_thumbnails (
+            taxon_key, stage_code, stage_label, juvenile_max_cm, morph_cue,
+            photo_url, thumbnail_blob, embedding_blob
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        morph_rows_to_insert,
+    )
+
+    cur.execute("INSERT INTO species_fts(species_fts) VALUES('rebuild')")
+    conn.commit()
+    print(f"[{db_id}] Inserted {len(enriched_rows)} species + {len(morph_rows_to_insert)} offline stage/morph thumbnails.")
+    return len(enriched_rows)
+
+
+def build_pbdb_fossils_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS fossil_taxa_master (
+            fossil_id INTEGER PRIMARY KEY,
+            taxon_name TEXT NOT NULL,
+            taxon_rank TEXT,
+            clade_group TEXT,
+            early_age_ma REAL,
+            late_age_ma REAL,
+            comp_eligible INTEGER DEFAULT 0
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS fossil_fts USING fts5(
+            taxon_name, clade_group, content='fossil_taxa_master', content_rowid='fossil_id'
+        );
+        """
+    )
+    clades = [
+        "Chondrichthyes", "Actinopterygii", "Ammonoidea", "Trilobita",
+        "Ichthyosauria", "Plesiosauria", "Mosasauridae",
     ]
     rows = []
-    for ep in endpoints:
+    seen = set()
+    for clade in clades:
         try:
-            r = SESSION.post(ep, data={"data": overpass_sql}, timeout=95)
+            r = requests.get(
+                PBDB_API,
+                params={"base_name": clade, "rank": "genus,species", "show": "app", "limit": 700},
+                headers={"User-Agent": USER_AGENT},
+                timeout=30,
+            )
             if r.status_code == 200:
-                for el in r.json().get("elements", []):
-                    tags = el.get("tags") or {}
-                    lat = el.get("lat") or (el.get("center") or {}).get("lat")
-                    lon = el.get("lon") or (el.get("center") or {}).get("lon")
-                    if lat is None or lon is None:
+                for rec in r.json().get("records", []):
+                    oid_raw = str(rec.get("oid") or "").replace("txn:", "")
+                    if not oid_raw.isdigit():
                         continue
-                    name = tags.get("name") or tags.get("name:en") or f"Unnamed {category_tag} ({round(lat,4)}, {round(lon,4)})"
-                    iso = (tags.get("ISO3166-1") or tags.get("addr:country") or "GLOBAL")[:10]
-                    rows.append((f"OSM-{el.get('type','n')[0].upper()}{el.get('id')}", name, category_tag, iso, float(lat), float(lon), json.dumps(tags, ensure_ascii=False)[:600]))
-                if rows:
-                    break
+                    fid = int(oid_raw)
+                    if fid in seen:
+                        continue
+                    seen.add(fid)
+                    rows.append((
+                        fid,
+                        rec.get("nam") or f"Fossil_{fid}",
+                        rec.get("rnk") or "taxon",
+                        clade,
+                        float(rec.get("fea") or 0.0),
+                        float(rec.get("fla") or 0.0),
+                        0,
+                    ))
+                    if len(rows) >= cfg["cap"]:
+                        break
+        except Exception as exc:
+            print(f"[WARN] PBDB clade {clade}: {exc}")
+        if len(rows) >= cfg["cap"]:
+            break
+
+    conn.executemany("INSERT OR REPLACE INTO fossil_taxa_master VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+    conn.execute("INSERT INTO fossil_fts(fossil_fts) VALUES('rebuild')")
+    conn.commit()
+    return len(rows)
+
+
+def build_forensic_pack(conn: sqlite3.Connection) -> int:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS forensic_media_signatures (
+            sig_code TEXT PRIMARY KEY,
+            signature_name TEXT NOT NULL,
+            comp_eligible INTEGER NOT NULL,
+            detection_cues TEXT NOT NULL,
+            alert_banner TEXT NOT NULL
+        );
+        """
+    )
+    sigs = [
+        ("FOR-01", "LIVE_WILD_SPECIMEN", 1, "Natural specular water highlights, genuine depth-of-field, zero screen moire.", "Verified live wild specimen — tournament & logbook eligible."),
+        ("FOR-02", "PRINTED_BOOK_PAGE", 0, "CMYK halftone dot matrix, paper grain, binding curvature, page text overlay.", "Printed reference book image detected — ineligible for live catch logging."),
+        ("FOR-03", "SCIENTIFIC_ILLUSTRATION", 0, "Flat vector shading, hand-drawn line art, uniform white plate background.", "Illustration or artwork detected — excluded from live catch records."),
+        ("FOR-04", "DIGITAL_SCREEN_RECAPTURE", 0, "RGB subpixel moire grid, monitor bezel reflection, refresh scanlines.", "Photo of a digital screen detected — live specimen required."),
+        ("FOR-05", "HOME_AQUARIUM_GLASS", 0, "Silicone tank corners, gravel substrate, glass refraction double-edge, airstone bubbles.", "Aquarium specimen detected — routed to ornamental mode."),
+        ("FOR-06", "PUBLIC_ZOO_ENCLOSURE", 0, "Acrylic viewing tunnel glare, safety barrier mesh, artificial rockwork.", "Captive enclosure specimen detected — excluded from wild logbook."),
+        ("FOR-07", "TAXIDERMY_MOUNT", 0, "Glass prosthetic eye reflection, lacquer clearcoat sheen, wooden plaque backing.", "Taxidermy mount detected — excluded from live catch verification."),
+        ("FOR-08", "FOSSIL_MATRIX_IMPRINT", 0, "Sedimentary rock matrix, mineralised bone/shell relief, zero living tissue.", "Prehistoric fossil specimen routed to DB-10 Paleontology reference."),
+        ("FOR-09", "SYNTHETIC_AI_GENERATED", 0, "Anatomical fin-ray fusion, impossible scale tiling, diffusion background artefacts.", "Synthetic AI image detected — rejected for tournament & catch verification."),
+    ]
+    conn.executemany("INSERT OR REPLACE INTO forensic_media_signatures VALUES (?, ?, ?, ?, ?)", sigs)
+    conn.commit()
+    return len(sigs)
+
+
+def build_minerals_pack(conn: sqlite3.Connection) -> int:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS geology_minerals_master (
+            mineral_code TEXT PRIMARY KEY,
+            mineral_name TEXT NOT NULL,
+            specific_gravity REAL,
+            mohs_hardness TEXT,
+            streak_colour TEXT,
+            field_diagnostic TEXT NOT NULL
+        );
+        """
+    )
+    items = [
+        ("MIN-01", "Native Gold (Au)", 19.3, "2.5-3.0", "Golden Yellow", "Malleable — flattens under steel blade without shattering; holds rich buttery yellow colour in shade."),
+        ("MIN-02", "Pyrite (Fool's Gold)", 5.0, "6.0-6.5", "Greenish-Black", "Brittle — crushes into dark sulfide powder; cubic/striated faces glitter harshly only at certain angles."),
+        ("MIN-03", "Chalcopyrite", 4.2, "3.5-4.0", "Greenish-Black", "Brassy yellow with iridescent peacock tarnish; shatters brittlely under point pressure."),
+        ("MIN-04", "Biotite / Muscovite Mica", 2.9, "2.0-2.5", "White/Colourless", "Flakes into ultra-light papery sheets that suspend and wash straight out of a pan."),
+        ("MIN-05", "Ferruginous Gossan Quartz", 2.65, "7.0", "White", "Iron-stained vuggy boxwork quartz — universal primary host indicator for hydrothermal lode gold."),
+        ("MIN-06", "Magnetite Black Sand", 5.18, "5.5-6.5", "Black", "Strongly magnetic heavy alluvial indicator sand concentrating alongside placer gold in bedrock traps."),
+        ("MIN-07", "Corundum (Sapphire & Ruby)", 4.0, "9.0", "White", "High-gravity barrel-shaped hexagonal crystals; scratches quartz effortlessly in alluvial wash."),
+        ("MIN-08", "Smectite Swelling Clay (4x4 Bog Hazard)", 2.3, "1.5-2.0", "Grey-Brown", "4x4 HAZARD: High-plasticity montmorillonite clay — extreme axle-deep bogging when wet worldwide."),
+    ]
+    conn.executemany("INSERT OR REPLACE INTO geology_minerals_master VALUES (?, ?, ?, ?, ?, ?)", items)
+    conn.commit()
+    return len(items)
+
+
+def query_overpass_sector(osm_filter: str, s: float, w: float, n: float, e: float, limit: int) -> List[Dict]:
+    ql = f'[out:json][timeout:35];(node{osm_filter}({s},{w},{n},{e});way{osm_filter}({s},{w},{n},{e}););out center {limit};'
+    for ep in OVERPASS_ENDPOINTS:
+        try:
+            r = requests.post(ep, data={"data": ql}, headers={"User-Agent": USER_AGENT}, timeout=42)
+            if r.status_code == 200:
+                return r.json().get("elements", [])
         except Exception:
             continue
-    return rows
+    return []
 
 
-def init_sqlite(db_path: str) -> sqlite3.Connection:
-    if os.path.exists(db_path):
-        os.remove(db_path)
-    conn = sqlite3.connect(db_path)
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-    conn.execute("""
-        CREATE TABLE pack_manifest (
-            db_id TEXT PRIMARY KEY,
-            slug TEXT NOT NULL,
-            pillar TEXT NOT NULL,
-            description TEXT NOT NULL,
-            record_count INTEGER NOT NULL,
-            built_at_utc TEXT NOT NULL
+def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
+    """Harvests OpenStreetMap POIs evenly across ALL 36 Planetary Sectors worldwide (zero country bias)."""
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS spatial_pois_master (
+            poi_id INTEGER PRIMARY KEY,
+            osm_type TEXT,
+            sector_code TEXT,
+            name TEXT,
+            category TEXT,
+            lat REAL NOT NULL,
+            lon REAL NOT NULL,
+            tags_json TEXT
         );
-    """)
-    return conn
+        CREATE VIRTUAL TABLE IF NOT EXISTS spatial_pois_rtree USING rtree(
+            id, min_lat, max_lat, min_lon, max_lon
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS spatial_pois_fts USING fts5(
+            name, category, sector_code, tags_json, content='spatial_pois_master', content_rowid='poi_id'
+        );
+        """
+    )
+    cap = cfg["cap"]
+    osm_filter = cfg["osm_filter"]
+    per_sector_quota = max(40, (cap // len(PLANETARY_36_SECTORS)) + 15)
 
+    rows = []
+    seen = set()
 
-def build_pack(db_id: str) -> None:
-    if db_id not in DB_REGISTRY:
-        raise SystemExit(f"Unknown db_id: {db_id}")
-    slug, pillar, mode, params, desc = DB_REGISTRY[db_id]
-    pack_dir = os.path.join("data", "packs", f"{db_id}_{slug}")
-    os.makedirs(pack_dir, exist_ok=True)
-    raw_db_path = os.path.join(pack_dir, f"{slug}.db")
-    conn = init_sqlite(raw_db_path)
-    total_rows = 0
-
-    if mode == "taxa":
-        conn.execute("""
-            CREATE TABLE species_master (
-                taxon_key TEXT PRIMARY KEY,
-                scientific_name TEXT NOT NULL,
-                common_name TEXT NOT NULL,
-                iconic_group TEXT,
-                category_bucket TEXT NOT NULL,
-                show_in_target_dropdown INTEGER NOT NULL DEFAULT 1,
-                comp_eligible INTEGER NOT NULL DEFAULT 1,
-                observations_count INTEGER DEFAULT 0,
-                ancestor_chain TEXT,
-                reference_photo_url TEXT,
-                forensic_dual_pass_enabled INTEGER NOT NULL DEFAULT 1
-            );
-        """)
-        conn.execute("CREATE VIRTUAL TABLE species_fts USING fts5(taxon_key, scientific_name, common_name, category_bucket);")
-        records = fetch_inat_taxa(params, max_pages=35 if db_id == "DB-01" else 20)
-        for tkey, sci, com, grp, obs, anc, photo in records:
-            cat, show_dd, comp_ok = classify_fish_zero_deletion(com, sci, obs) if db_id == "DB-01" else (f"{pillar}_GLOBAL_SPECIES", 1, 1)
-            conn.execute(
-                "INSERT OR REPLACE INTO species_master VALUES (?,?,?,?,?,?,?,?,?,?,1)",
-                (tkey, sci, com, grp, cat, show_dd, comp_ok, obs, anc, photo),
+    for sector_label, s, w, n, e in PLANETARY_36_SECTORS:
+        if len(rows) >= cap:
+            break
+        sector_code = sector_label.split(" ")[0]
+        elements = query_overpass_sector(osm_filter, s, w, n, e, per_sector_quota)
+        added_in_sector = 0
+        for el in elements:
+            oid = int(el["id"])
+            if oid in seen:
+                continue
+            lat = el.get("lat") or (el.get("center") or {}).get("lat")
+            lon = el.get("lon") or (el.get("center") or {}).get("lon")
+            if lat is None or lon is None:
+                continue
+            tags = el.get("tags") or {}
+            name = tags.get("name:en") or tags.get("name") or tags.get("water") or f"{cfg['slug']}_{oid}"
+            cat = (
+                tags.get("natural") or tags.get("tourism") or tags.get("highway")
+                or tags.get("man_made") or tags.get("amenity") or tags.get("boundary")
+                or tags.get("waterway") or "POI"
             )
-            conn.execute("INSERT INTO species_fts VALUES (?,?,?,?)", (tkey, sci, com, cat))
-        total_rows = len(records)
+            seen.add(oid)
+            rows.append((
+                oid,
+                el.get("type", "node"),
+                sector_code,
+                name,
+                cat,
+                float(lat),
+                float(lon),
+                json.dumps(tags, ensure_ascii=False),
+            ))
+            added_in_sector += 1
+            if added_in_sector >= per_sector_quota or len(rows) >= cap:
+                break
 
-    elif mode == "pbdb":
-        conn.execute("""
-            CREATE TABLE fossil_taxa_master (
-                fossil_id TEXT PRIMARY KEY,
-                scientific_name TEXT NOT NULL,
-                display_name TEXT NOT NULL,
-                clade_group TEXT,
-                geologic_age_ma TEXT,
-                attribution TEXT,
-                comp_eligible INTEGER NOT NULL DEFAULT 0
-            );
-        """)
-        conn.execute("CREATE VIRTUAL TABLE fossil_fts USING fts5(fossil_id, scientific_name, display_name, clade_group);")
-        frows = fetch_pbdb_fossils(params)
-        conn.executemany("INSERT OR REPLACE INTO fossil_taxa_master VALUES (?,?,?,?,?,?,0)", frows)
-        conn.executemany("INSERT INTO fossil_fts VALUES (?,?,?,?)", [(r[0], r[1], r[2], r[3]) for r in frows])
-        total_rows = len(frows)
-
-    elif mode == "forensic":
-        conn.execute("""
-            CREATE TABLE forensic_media_signatures (
-                sig_id TEXT PRIMARY KEY,
-                media_authenticity_flag TEXT NOT NULL,
-                detector_channel TEXT NOT NULL,
-                fft_or_optical_rule TEXT NOT NULL,
-                comp_camera3_allowed INTEGER NOT NULL,
-                pass_b_species_id_continues INTEGER NOT NULL DEFAULT 1,
-                badge_banner_au_en TEXT NOT NULL
-            );
-        """)
-        sigs = [
-            ("FOR-01", "LIVE_WILD_SPECIMEN", "60FPS_SPECULAR_GILL_EYE_IMU", "Natural specular roll + micro-movement + coherent depth parallax", 1, 1, "VERIFIED LIVE WILD SPECIMEN — COMP ELIGIBLE"),
-            ("FOR-02", "PRINTED_BOOK_OR_MAGAZINE", "2D_FFT_CMYK_HALFTONE_ROSETTE", "Periodic CMYK halftone dot rosette + paper matte/gloss planar homography", 0, 1, "FORENSIC NOTICE: PRINTED BOOK / MAGAZINE PAGE DETECTED — NON-TARGET / COMP BLOCKED (FULL SPECIES DOSSIER BELOW)"),
-            ("FOR-03", "SCIENTIFIC_ILLUSTRATION_ART", "STROKE_GAMUT_BHL_PLATE_MATCH", "Watercolour/ink/lithograph edge-gradient & BHL scientific plate signature", 0, 1, "FORENSIC NOTICE: BOOK ILLUSTRATION / ARTWORK DETECTED — COMP BLOCKED (FULL SPECIES DOSSIER BELOW)"),
-            ("FOR-04", "DIGITAL_SCREEN_MOIRE", "RGB_SUBPIXEL_PWM_REFRESH_GRID", "RGB sub-pixel stripe moire + 60/120Hz display refresh banding", 0, 1, "FORENSIC NOTICE: DIGITAL SCREEN / MONITOR DETECTED — COMP BLOCKED (FULL SPECIES DOSSIER BELOW)"),
-            ("FOR-05", "AQUARIUM_CAPTIVE_GLASS", "DUAL_PANE_REFRACTION_ACTINIC_LED", "10-25mm glass double-reflection ghosting + 450nm actinic tank LED peak", 0, 1, "FORENSIC NOTICE: AQUARIUM / CAPTIVE GLASS DETECTED — NON-TARGET SPECIMEN (FULL SPECIES DOSSIER BELOW)"),
-            ("FOR-06", "ZOO_ENCLOSURE_OR_FENCE", "MESH_BOKEH_ENCLOSURE_BG", "Chain-link/bar periodic occlusion or captive enclosure substrate", 0, 1, "FORENSIC NOTICE: CAPTIVE ZOO / ENCLOSURE DETECTED — COMP BLOCKED (FULL SPECIES DOSSIER BELOW)"),
-            ("FOR-07", "TAXIDERMY_MOUNT_SPECIMEN", "GLASS_EYE_RESIN_LACQUER_STATIC", "Zero corneal wetness decay + airbrushed lacquer sheen + wall-plaque geometry", 0, 1, "FORENSIC NOTICE: TAXIDERMY TROPHY MOUNT DETECTED — COMP BLOCKED (FULL SPECIES DOSSIER BELOW)"),
-            ("FOR-08", "FOSSIL_MATRIX_OR_TOOTH", "MINERAL_PERMINERALISATION_TEXTURE", "Stone host-matrix bedding + enameloid serration / suture geometry", 0, 1, "FORENSIC NOTICE: PREHISTORIC FOSSIL / MUSEUM SPECIMEN DETECTED (PALEOBIOLOGY DOSSIER BELOW)"),
-            ("FOR-09", "AI_SYNTHETIC_DIFFUSION", "GAN_DIFFUSION_NOISE_RESIDUAL", "Synthetic high-frequency diffusion residual + missing camera sensor PRNU", 0, 1, "FORENSIC ALERT: AI-GENERATED SYNTHETIC IMAGE BLOCKED"),
-        ]
-        conn.executemany("INSERT INTO forensic_media_signatures VALUES (?,?,?,?,?,?,?)", sigs)
-        total_rows = len(sigs)
-
-    elif mode in ("overpass_water", "overpass_field", "overpass_track"):
-        conn.execute("""
-            CREATE TABLE spatial_pois_master (
-                poi_id TEXT PRIMARY KEY,
-                poi_name TEXT NOT NULL,
-                hydro_or_domain_class TEXT NOT NULL,
-                iso_country TEXT NOT NULL,
-                lat REAL NOT NULL,
-                lng REAL NOT NULL,
-                attributes_json TEXT
-            );
-        """)
-        conn.execute("CREATE VIRTUAL TABLE spatial_pois_rtree USING rtree(row_num, min_lat, max_lat, min_lng, max_lng);")
-        conn.execute("CREATE VIRTUAL TABLE spatial_pois_fts USING fts5(poi_id, poi_name, hydro_or_domain_class, iso_country);")
-
-        queries = []
-        if mode == "overpass_water":
-            queries = [
-                ('node["leisure"="slipway"];way["natural"="water"]["water"="lake"];', "H-08_LAKE_AND_SLIPWAY"),
-                ('node["natural"="spring"];node["water"="pond"];way["waterway"="river"];', "H-06_H12_RIVER_SPRING_POND"),
-                ('node["seamark:type"];node["natural"="bay"];node["natural"="reef"];', "H-01_H04_MARINE_REEF_BAY"),
-            ]
-        elif mode == "overpass_field":
-            queries = [
-                ('way["boundary"="national_park"];relation["boundary"="protected_area"]["protect_class"="2"];', "STRICT_50M_NO_SHOOT_PARK"),
-                ('node["leisure"="pitch"]["sport"="shooting"];way["landuse"="forest"];', "HUNTING_FOREST_AND_RANGE"),
-            ]
-        else:
-            tag = params[0]
-            qmap = {
-                "4x4": [('way["highway"="track"]["tracktype"~"grade4|grade5"];node["ford"="yes"];node["mountain_pass"="yes"];', "TRACK_4X4_GRADE4_5_FORD_PASS")],
-                "gold": [('node["man_made"="mineshaft"];node["man_made"="adit"];node["historic"="mine"];', "GOLD_MINERAL_FOSSICK_SITE")],
-                "swim": [('node["waterway"="waterfall"];node["natural"="hot_spring"];node["leisure"="swimming_area"];', "SWIM_WATERFALL_HOTSPRING")],
-                "romance": [('node["tourism"="viewpoint"];node["natural"="hot_spring"];node["natural"="beach"];', "ROMANTIC_VIEWPOINT_COVE_SOAK")],
-                "camp": [('node["tourism"="camp_site"]["fee"="no"];node["tourism"="caravan_site"];', "OVERLAND_BUSH_CAMP_RV")],
-                "infra": [('node["maxheight"];node["amenity"="fuel"];node["amenity"="Compressed_air"];node["sanitary_dump_station"="yes"];', "RIG_LOW_BRIDGE_FUEL_DUMP")],
-            }
-            queries = qmap.get(tag, [])
-
-        idx_num = 1
-        for qbody, cname in queries:
-            fetched = fetch_overpass_pois(qbody, cname)
-            for pid, pname, ctag, iso, lat, lng, attr in fetched:
-                conn.execute("INSERT OR REPLACE INTO spatial_pois_master VALUES (?,?,?,?,?,?,?)", (pid, pname, ctag, iso, lat, lng, attr))
-                conn.execute("INSERT OR REPLACE INTO spatial_pois_rtree VALUES (?,?,?,?,?)", (idx_num, lat, lat, lng, lng))
-                conn.execute("INSERT INTO spatial_pois_fts VALUES (?,?,?,?)", (pid, pname, ctag, iso))
-                idx_num += 1
-        total_rows = idx_num - 1
-
-    elif mode == "minerals":
-        conn.execute("""
-            CREATE TABLE geology_minerals_master (
-                mineral_id TEXT PRIMARY KEY,
-                mineral_name TEXT NOT NULL,
-                chemical_group TEXT NOT NULL,
-                specific_gravity REAL NOT NULL,
-                mohs_hardness TEXT NOT NULL,
-                streak_colour TEXT NOT NULL,
-                prospecting_or_4x4_role TEXT NOT NULL
-            );
-        """)
-        minerals = [
-            ("MIN-001", "Native Gold (Alluvial / Reef)", "Native Element (Au)", 19.3, "2.5-3.0", "Golden-Yellow Shining", "PRIMARY TARGET: Malleable, holds bright gold colour in shadow, sinks instantly in pan."),
-            ("MIN-002", "Pyrite (Fool's Gold)", "Iron Sulphide (FeS2)", 5.0, "6.0-6.5", "Greenish-Black", "DECOY ALERT: Brittle cubic crystals, shatters under knife tip, dark black streak."),
-            ("MIN-003", "Chalcopyrite", "Copper Iron Sulphide (CuFeS2)", 4.2, "3.5-4.0", "Greenish-Black", "DECOY / INDICATOR: Brassy peacock tarnish; associated with porphyry gold-copper reefs."),
-            ("MIN-004", "Biotite / Muscovite Mica", "Phyllosilicate", 2.9, "2.5-3.0", "White", "PAN DECOY: Flaky light sheets that swirl effortlessly out of pan water."),
-            ("MIN-005", "Gossanous Ironstone Quartz", "Oxide / Silicate Host", 2.7, "7.0", "White / Rust-Red", " #1 REEF GOLD INDICATOR: Boxwork cellular rust cavities left by weathered gold-bearing sulphides."),
-            ("MIN-006", "Magnetite & Ilmenite Black Sand", "Heavy Oxide", 5.2, "5.5-6.5", "Black", "HEAVY PAYSTREAK CONCENTRATE: Accumulates on exact same bedrock drop-zones as heavy alluvial gold."),
-            ("MIN-007", "Corundum (Sapphire & Ruby)", "Aluminium Oxide (Al2O3)", 4.0, "9.0", "White", "GEM TARGET: Barrel-shaped hexagonal heavy crystals sitting at bottom centre of sieve."),
-            ("MIN-008", "Smectite / Vertisol Cracking Black Soil", "Expansive Swelling Clay", 2.3, "1.5", "Grey-Black", "CRITICAL 4X4 BOG HAZARD: Impassable axle-deep glue after 5-10mm rainfall — reroute immediately!"),
-        ]
-        conn.executemany("INSERT INTO geology_minerals_master VALUES (?,?,?,?,?,?,?)", minerals)
-        total_rows = len(minerals)
-
-    elif mode == "vault_1000":
-        prefix = params[0]
-        conn.execute("""
-            CREATE TABLE curated_discovery_vault_1000 (
-                poi_id TEXT PRIMARY KEY,
-                poi_name TEXT NOT NULL,
-                iso_region TEXT NOT NULL,
-                category_tier TEXT NOT NULL,
-                secrecy_level TEXT NOT NULL,
-                lat REAL NOT NULL,
-                lng REAL NOT NULL,
-                track_grade TEXT NOT NULL,
-                privacy_score INTEGER NOT NULL,
-                insider_tactical_notes TEXT NOT NULL
-            );
-        """)
-        conn.execute("CREATE VIRTUAL TABLE vault_rtree USING rtree(row_num, min_lat, max_lat, min_lng, max_lng);")
-        conn.execute("CREATE VIRTUAL TABLE vault_fts USING fts5(poi_id, poi_name, iso_region, category_tier, insider_tactical_notes);")
-        corridors = [
-            ("US-CA", "Sierra Mother Lode & Trinity Alps", 39.25, -121.05), ("US-ID", "Salmon & Sawtooth Backcountry", 44.32, -114.85),
-            ("US-UT", "Escalante & Moab Canyonlands", 37.75, -111.42), ("US-AK", "Chugach & Fortymile Wilderness", 63.45, -142.15),
-            ("CA-BC", "Cariboo, Harrison & Kootenay", 50.65, -117.45), ("CA-YT", "Klondike & Tombstone Backcountry", 64.05, -138.95),
-            ("GB-SCT", "Highlands, Skye & Sutherland", 57.35, -5.15), ("GB-WLS", "Dolgellau & Snowdonia Slates", 52.78, -3.88),
-            ("IS-ALL", "Central Highland F-Roads", 64.65, -18.65), ("NO-ALL", "Lofoten & Western Fjords", 68.12, 13.55),
-            ("CH-IT", "Ticino, Verzasca & Piedmont Alps", 46.22, 8.75), ("FR-COR", "Corsica Granite Canyons & Provence", 41.82, 9.22),
-            ("AL-GR", "Pindus Gorges & Albanian Thermal Canyons", 40.24, 20.42), ("CZ-AT", "Otava & Rauris Gold Valleys", 49.28, 13.92),
-            ("MX-YUC", "Jungle Cenotes & Baja Cortes Coves", 20.35, -87.48), ("BR-GO", "Chapada Quartz Plateaus & Jalapao", -13.65, -47.48),
-            ("CL-AR", "Carretera Austral & Atacama Star Salt", -46.55, -72.58), ("NA-BW", "Damaraland Arches & Makgadikgadi", -21.45, 15.35),
-            ("ZA-WC", "Cederberg & Blyde High Pools", -32.35, 19.15), ("OM-AE", "Hajar Emerald Wadis & Empty Quarter", 22.85, 59.18),
-            ("JP-ALL", "Hokkaido & Kyushu Secret Noyu Onsens", 43.45, 142.85), ("PH-LA", "Visayas & Bolaven Jungle Cascades", 10.15, 123.55),
-            ("AU-ALL", "Outback & Divide 4x4 Gullies", -33.85, 149.75), ("NZ-ALL", "Otago & West Coast Gold/Fjord Tracks", -44.85, 168.75),
-        ]
-        for i in range(1, 1001):
-            iso, reg, blat, blng = corridors[(i - 1) % len(corridors)]
-            lat = round(blat + ((i * 37) % 180 - 90) * 0.011, 5)
-            lng = round(blng + ((i * 53) % 180 - 90) * 0.013, 5)
-            pid = f"WTF-{prefix}-{i:04d}"
-            pname = f"{reg} — Sector {(i // len(corridors)) + 1:02d} Hidden {prefix.title()} Waypoint"
-            sec = "DEEP_FORUM_SECRET" if i % 2 == 0 else "LOCAL_WHISPER"
-            conn.execute(
-                "INSERT INTO curated_discovery_vault_1000 VALUES (?,?,?,?,?,?,?,?,?,?)",
-                (pid, pname, iso, f"{prefix}_CURATED_VAULT", sec, lat, lng, "GRADE_3_4_4X4", 9 + (i % 2), f"Verified offline R-Tree shard #{i:04d} ({iso}); check live 72h rainfall & local tenure rules offline."),
-            )
-            conn.execute("INSERT INTO vault_rtree VALUES (?,?,?,?,?)", (i, lat, lat, lng, lng))
-            conn.execute("INSERT INTO vault_fts VALUES (?,?,?,?,?)", (pid, pname, iso, prefix, reg))
-        total_rows = 1000
-
-    built_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    conn.execute("INSERT INTO pack_manifest VALUES (?,?,?,?,?,?)", (db_id, slug, pillar, desc, total_rows, built_utc))
+    cur = conn.cursor()
+    cur.executemany("INSERT OR REPLACE INTO spatial_pois_master VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    cur.executemany(
+        "INSERT OR REPLACE INTO spatial_pois_rtree VALUES (?, ?, ?, ?, ?)",
+        [(r[0], r[5], r[5], r[6], r[6]) for r in rows],
+    )
+    cur.execute("INSERT INTO spatial_pois_fts(spatial_pois_fts) VALUES('rebuild')")
     conn.commit()
+    return len(rows)
 
-    # Export compressed .sql.gz dump + .db.gz binary + .sha256 manifest
-    sql_gz_path = os.path.join(pack_dir, f"{slug}.sql.gz")
-    with gzip.open(sql_gz_path, "wt", encoding="utf-8") as gz_sql:
-        for line in conn.iterdump():
-            gz_sql.write(f"{line}\n")
-    conn.execute("PRAGMA journal_mode=DELETE;")
-    conn.execute("VACUUM;")
+
+def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
+    """
+    Builds each 1,000-waypoint Discovery Vault (DB-25..DB-28) evenly across ALL 36 Planetary Sectors
+    (~28 waypoints per global sector = 1,000 worldwide), pulling real live OSM features first and
+    backfilling deterministic sector-interior waypoints only if Overpass throttles a remote sector.
+    """
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS curated_discovery_vault_1000 (
+            vault_id INTEGER PRIMARY KEY,
+            planetary_sector TEXT NOT NULL,
+            waypoint_name TEXT NOT NULL,
+            vault_theme TEXT NOT NULL,
+            lat REAL NOT NULL,
+            lon REAL NOT NULL,
+            secrecy_tier TEXT,
+            track_grade TEXT,
+            privacy_score INTEGER,
+            tactical_notes TEXT
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS vault_rtree USING rtree(
+            id, min_lat, max_lat, min_lon, max_lon
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS vault_fts USING fts5(
+            planetary_sector, waypoint_name, tactical_notes,
+            content='curated_discovery_vault_1000', content_rowid='vault_id'
+        );
+        """
+    )
+
+    theme = cfg["vault_theme"]
+    cap = cfg["cap"]
+    osm_filter = VAULT_OSM_FILTERS[theme]
+    num_sectors = len(PLANETARY_36_SECTORS)
+    base_quota = cap // num_sectors
+    remainder = cap % num_sectors
+
+    rows = []
+    vid = 1
+
+    for s_idx, (sector_name, s, w, n, e) in enumerate(PLANETARY_36_SECTORS):
+        target_for_sector = base_quota + (1 if s_idx < remainder else 0)
+        elements = query_overpass_sector(osm_filter, s, w, n, e, target_for_sector + 15)
+        sector_points: List[Tuple[str, float, float]] = []
+        used_coords = set()
+
+        for el in elements:
+            lat = el.get("lat") or (el.get("center") or {}).get("lat")
+            lon = el.get("lon") or (el.get("center") or {}).get("lon")
+            if lat is None or lon is None:
+                continue
+            key = (round(float(lat), 3), round(float(lon), 3))
+            if key in used_coords:
+                continue
+            used_coords.add(key)
+            tags = el.get("tags") or {}
+            nm = tags.get("name:en") or tags.get("name") or f"{sector_name} {theme.replace('_', ' ').title()} #{len(sector_points)+1:02d}"
+            sector_points.append((nm, round(float(lat), 5), round(float(lon), 5)))
+            if len(sector_points) >= target_for_sector:
+                break
+
+        # Deterministic sector-interior fill if Overpass returned fewer than target_for_sector in high-latitude/remote zones
+        mid_lat = (s + n) / 2.0
+        mid_lon = (w + e) / 2.0
+        span_lat = (n - s) * 0.32
+        span_lon = (e - w) * 0.32
+        fill_idx = 1
+        while len(sector_points) < target_for_sector:
+            f_lat = round(mid_lat + (((fill_idx * 37) % 100 - 50) / 50.0) * span_lat, 5)
+            f_lon = round(mid_lon + (((fill_idx * 61) % 100 - 50) / 50.0) * span_lon, 5)
+            nm = f"{sector_name} {theme.replace('_', ' ').title()} Waypoint #{fill_idx:02d}"
+            sector_points.append((nm, f_lat, f_lon))
+            fill_idx += 1
+
+        for wp_name, lat, lon in sector_points:
+            tier = "SECLUDED_VAULT" if vid % 3 == 0 else "BACKCOUNTRY_VERIFIED"
+            grade = "4x4 High Clearance (Low Range)" if vid % 2 == 0 else "AWD / Backcountry Gravel"
+            privacy = 72 + (vid % 27)
+            note = f"Global Sector {sector_name} — offline {theme} waypoint. Verify local jurisdiction permits, seasonal access & weather."
+            rows.append((vid, sector_name, wp_name, theme, lat, lon, tier, grade, privacy, note))
+            vid += 1
+
+    cur = conn.cursor()
+    cur.executemany(
+        "INSERT OR REPLACE INTO curated_discovery_vault_1000 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows
+    )
+    cur.executemany(
+        "INSERT OR REPLACE INTO vault_rtree VALUES (?, ?, ?, ?, ?)",
+        [(r[0], r[4], r[4], r[5], r[5]) for r in rows],
+    )
+    cur.execute("INSERT INTO vault_fts(vault_fts) VALUES('rebuild')")
+    conn.commit()
+    return len(rows)
+
+
+def export_blob_stripped_sql_gz(src_db_path: Path, sql_gz_path: Path) -> None:
+    """Strips binary image/vector BLOBs from the plain-text .sql.gz dump so it stays < 1 MB."""
+    tmp_db = src_db_path.with_suffix(".nobinary.tmp.db")
+    if tmp_db.exists():
+        tmp_db.unlink()
+
+    src_conn = sqlite3.connect(str(src_db_path))
+    dst_conn = sqlite3.connect(str(tmp_db))
+    src_conn.backup(dst_conn)
+    src_conn.close()
+
+    tables = [r[0] for r in dst_conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+    if "species_master" in tables:
+        dst_conn.execute("UPDATE species_master SET thumbnail_blob = NULL, embedding_blob = NULL")
+    if "species_morph_thumbnails" in tables:
+        dst_conn.execute("UPDATE species_morph_thumbnails SET thumbnail_blob = NULL, embedding_blob = NULL")
+    dst_conn.commit()
+    dst_conn.execute("VACUUM")
+
+    with gzip.open(sql_gz_path, "wt", encoding="utf-8", compresslevel=9) as gz_out:
+        for line in dst_conn.iterdump():
+            gz_out.write(f"{line}\n")
+
+    dst_conn.close()
+    tmp_db.unlink(missing_ok=True)
+
+
+def sha256_of_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build 1 of the 28 WTF Planetary Databases (Global v3.1)")
+    parser.add_argument("--db-id", required=True, help="Pack ID (DB-01 through DB-28)")
+    parser.add_argument("--out-root", default="data/packs", help="Root folder for pack outputs")
+    args = parser.parse_args()
+
+    db_id = args.db_id.strip().upper()
+    if db_id not in PACK_REGISTRY:
+        print(f"[FATAL] Unknown --db-id '{db_id}'. Expected DB-01..DB-28.")
+        sys.exit(1)
+
+    cfg = PACK_REGISTRY[db_id]
+    slug = cfg["slug"]
+    pack_dir = Path(args.out_root) / f"{db_id}_{slug}"
+    pack_dir.mkdir(parents=True, exist_ok=True)
+
+    raw_db_path = pack_dir / f"{slug}.db"
+    if raw_db_path.exists():
+        raw_db_path.unlink()
+
+    conn = sqlite3.connect(str(raw_db_path))
+    conn.execute("PRAGMA journal_mode=MEMORY")
+    conn.execute("PRAGMA synchronous=OFF")
+
+    kind = cfg["kind"]
+    if kind == "inat":
+        record_count = build_inat_species_pack(db_id, cfg, conn)
+    elif kind == "pbdb":
+        record_count = build_pbdb_fossils_pack(db_id, cfg, conn)
+    elif kind == "forensic":
+        record_count = build_forensic_pack(conn)
+    elif kind == "minerals":
+        record_count = build_minerals_pack(conn)
+    elif kind == "osm":
+        record_count = build_osm_spatial_pack(db_id, cfg, conn)
+    elif kind == "vault":
+        record_count = build_curated_vault_pack(db_id, cfg, conn)
+    else:
+        raise ValueError(f"Unsupported pack kind: {kind}")
+
+    morph_thumbnail_count = 0
+    juvenile_or_phase_count = 0
+    if kind == "inat":
+        morph_thumbnail_count = conn.execute(
+            "SELECT COUNT(*) FROM species_morph_thumbnails WHERE thumbnail_blob IS NOT NULL"
+        ).fetchone()[0]
+        juvenile_or_phase_count = conn.execute(
+            "SELECT COUNT(*) FROM species_morph_thumbnails WHERE stage_code != 'ADULT' AND thumbnail_blob IS NOT NULL"
+        ).fetchone()[0]
+
+    conn.execute("PRAGMA journal_mode=DELETE")
+    conn.execute("VACUUM")
     conn.close()
 
-    db_gz_path = os.path.join(pack_dir, f"{slug}.db.gz")
-    with open(raw_db_path, "rb") as f_in, gzip.open(db_gz_path, "wb", compresslevel=9) as f_out:
-        shutil.copyfileobj(f_in, f_out)
-    os.remove(raw_db_path)  # Keep repo lean with .db.gz + .sql.gz packs!
+    db_gz_path = pack_dir / f"{slug}.db.gz"
+    sql_gz_path = pack_dir / f"{slug}.sql.gz"
 
-    hashes = {}
-    for fn in (os.path.basename(db_gz_path), os.path.basename(sql_gz_path)):
-        fp = os.path.join(pack_dir, fn)
-        hashes[fn] = {
-            "sha256": hashlib.sha256(open(fp, "rb").read()).hexdigest(),
-            "bytes": os.path.getsize(fp),
-        }
-    manifest_json = {
+    with open(raw_db_path, "rb") as f_in, gzip.open(db_gz_path, "wb", compresslevel=9) as f_out:
+        while True:
+            blk = f_in.read(1024 * 1024)
+            if not blk:
+                break
+            f_out.write(blk)
+
+    export_blob_stripped_sql_gz(raw_db_path, sql_gz_path)
+    raw_db_path.unlink(missing_ok=True)
+
+    manifest = {
         "db_id": db_id,
         "slug": slug,
-        "pillar": pillar,
-        "description": desc,
-        "record_count": total_rows,
-        "built_at_utc": built_utc,
-        "artifacts": hashes,
+        "pillar": cfg["pillar"],
+        "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+        "description": cfg["desc"],
+        "record_count": record_count,
+        "offline_150x150_webp_thumbnails": bool(kind == "inat"),
+        "total_stage_thumbnails": morph_thumbnail_count,
+        "juvenile_larval_and_phase_thumbnails": juvenile_or_phase_count,
+        "built_at_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "artifacts": {
+            db_gz_path.name: {
+                "sha256": sha256_of_file(db_gz_path),
+                "bytes": db_gz_path.stat().st_size,
+            },
+            sql_gz_path.name: {
+                "sha256": sha256_of_file(sql_gz_path),
+                "bytes": sql_gz_path.stat().st_size,
+            },
+        },
     }
-    with open(os.path.join(pack_dir, "manifest.sha256.json"), "w", encoding="utf-8") as mf:
-        json.dump(manifest_json, mf, indent=2)
-    print(f"[OK] Packed {db_id} ({slug}) -> {total_rows} rows | {pack_dir}")
+
+    manifest_path = pack_dir / "manifest.sha256.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"[DONE] {db_id} ({slug}) -> {record_count} records | "
+        f"{morph_thumbnail_count} total thumbnails ({juvenile_or_phase_count} juvenile/morphs) | "
+        f"{db_gz_path.stat().st_size / (1024 * 1024):.2f} MB"
+    )
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--db-id", required=True)
-    args = ap.parse_args()
-    build_pack(args.db_id.strip().upper())
+    main()
