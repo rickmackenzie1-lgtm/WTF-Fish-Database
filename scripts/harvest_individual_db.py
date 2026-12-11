@@ -46,6 +46,7 @@ PBDB_API = "https://paleobiodb.org/data1.2/taxa/list.json"
 
 MOBILENET_ONNX_URLS = [
     "https://github.com/onnx/models/raw/main/validated/vision/classification/mobilenet/model/mobilenetv2-12.onnx",
+    "https://media.githubusercontent.com/media/onnx/models/main/validated/vision/classification/mobilenet/model/mobilenetv2-12.onnx",
 ]
 
 _ORT_SESSION = None
@@ -404,14 +405,18 @@ def init_onnx_backbone() -> None:
     cache_dir.mkdir(parents=True, exist_ok=True)
     model_path = cache_dir / "mobilenetv2-12.onnx"
     if not model_path.exists():
-        for url in MOBILENET_ONNX_URLS:
-            try:
-                resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
-                if resp.status_code == 200 and len(resp.content) > 1_000_000:
-                    model_path.write_bytes(resp.content)
-                    break
-            except Exception:
-                continue
+        for attempt in range(3):
+            for url in MOBILENET_ONNX_URLS:
+                try:
+                    resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=40)
+                    if resp.status_code == 200 and len(resp.content) > 1_000_000:
+                        model_path.write_bytes(resp.content)
+                        break
+                except Exception:
+                    continue
+            if model_path.exists():
+                break
+            time.sleep(2.0 * (attempt + 1))
     if model_path.exists():
         try:
             sess_opts = ort.SessionOptions()
