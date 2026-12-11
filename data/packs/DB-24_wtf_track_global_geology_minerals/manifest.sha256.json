@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-24",
+  "slug": "wtf_track_global_geology_minerals",
+  "pillar": "TRACK",
+  "description": "Global Gold-Indicator Host Rocks, Quartz/Gossan, Gemstones, Pyrite Fool's-Gold & Black-Soil Bog Traps",
+  "record_count": 8,
+  "built_at_utc": "2026-12-11T04:10:20Z",
+  "artifacts": {
+    "wtf_track_global_geology_minerals.db.gz": {
+      "sha256": "2baf7c2ecd4983530becbcfbf03c0385cd49ccc684328aa3fdeba1284493358e",
+      "bytes": 1708
+    },
+    "wtf_track_global_geology_minerals.sql.gz": {
+      "sha256": "ce58181a634691eb71d36a29616ae3abd3e34029befec1ebc4adb6bbf8d60f0c",
+      "bytes": 1301
+    }
+  }
+}
