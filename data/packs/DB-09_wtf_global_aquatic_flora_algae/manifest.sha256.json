@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-09",
+  "slug": "wtf_global_aquatic_flora_algae",
+  "pillar": "WATER",
+  "description": "Kelp, Sargassum, Seagrasses, Mangroves, Freshwater Weeds & Toxic Algae",
+  "record_count": 3876,
+  "built_at_utc": "2026-12-11T04:09:28Z",
+  "artifacts": {
+    "wtf_global_aquatic_flora_algae.db.gz": {
+      "sha256": "c0bc2afdc4596355dbdb080950004763db849c67631ce9763249ad9b02a897fe",
+      "bytes": 350185
+    },
+    "wtf_global_aquatic_flora_algae.sql.gz": {
+      "sha256": "9e09cbdd407a1490b5ae4e6b53237b4bfaa588182c8f2ad02943e9f8b1526063",
+      "bytes": 351876
+    }
+  }
+}
