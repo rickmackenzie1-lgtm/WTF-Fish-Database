@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-27",
+  "slug": "wtf_vault_03_global_romance_1000",
+  "pillar": "TRACK",
+  "description": "Split Discovery Vault 3 \u2014 1,000 Curated Global Romantic Secluded & Bortle-1 Star Escapes",
+  "record_count": 1000,
+  "built_at_utc": "2026-12-11T04:10:28Z",
+  "artifacts": {
+    "wtf_vault_03_global_romance_1000.db.gz": {
+      "sha256": "2db2e1b0af3aeda6d05eecad69e4aa0f49dd70d28b4a3eab207493dccd54d4b3",
+      "bytes": 78216
+    },
+    "wtf_vault_03_global_romance_1000.sql.gz": {
+      "sha256": "bb0d40bcf8e4266c4a08821ce7ee006ffcf0facfd43d8be04caedcecf3eba0e3",
+      "bytes": 80847
+    }
+  }
+}
