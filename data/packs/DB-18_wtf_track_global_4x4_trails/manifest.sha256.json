@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-18",
+  "slug": "wtf_track_global_4x4_trails",
+  "pillar": "TRACK",
+  "description": "Global Grade 1-5 4x4 Off-Road Trails, F-Roads, Mountain Passes, River Fords & Dune Corridors",
+  "record_count": 0,
+  "built_at_utc": "2026-12-11T04:10:04Z",
+  "artifacts": {
+    "wtf_track_global_4x4_trails.db.gz": {
+      "sha256": "bbd70d0d0a3c0164917652b13a7cff539bba0dfd8d8c93274b4aca5d8b33fe7a",
+      "bytes": 1211
+    },
+    "wtf_track_global_4x4_trails.sql.gz": {
+      "sha256": "9f0a1d7a1cdc2aec6b9aefe868a32ab4b63bfff3b3a224a9846ebf35c1455990",
+      "bytes": 809
+    }
+  }
+}
