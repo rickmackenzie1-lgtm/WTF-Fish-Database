@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-20",
+  "slug": "wtf_track_global_swimming_holes",
+  "pillar": "TRACK",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary Wild Waterfalls, Natural Springs, Hot Springs & Backcountry Swimming Holes across All 36 Global Sectors",
+  "record_count": 4000,
+  "csv_columns": 8,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T21:47:56Z",
+  "artifacts": {
+    "wtf_track_global_swimming_holes.db.gz": {
+      "sha256": "1ce8597764e82e3896a55f38eaa4280fe4df546a50d7c78aeb8c51ef77736e6b",
+      "bytes": 234379
+    },
+    "wtf_track_global_swimming_holes.sql.gz": {
+      "sha256": "2c2d446efd7f18bb01bf4f3f1226de7464a36d942785d5c093cecf7b18afe586",
+      "bytes": 379983
+    },
+    "wtf_track_global_swimming_holes.csv": {
+      "sha256": "2dccf5bb1a10ed6eafde45809eff4f93713b411ce189b63dcd883f626ebeeeee",
+      "bytes": 847305,
+      "rows": 4000
+    }
+  }
+}
