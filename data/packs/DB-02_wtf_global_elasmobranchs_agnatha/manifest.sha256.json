@@ -2,17 +2,27 @@
   "db_id": "DB-02",
   "slug": "wtf_global_elasmobranchs_agnatha",
   "pillar": "WATER",
-  "description": "Sharks, Rays, Skates, Sawfish, Chimaeras, Lampreys & Hagfish",
-  "record_count": 1246,
-  "built_at_utc": "2026-12-11T04:09:22Z",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Sharks, Rays, Skates, Sawfish, Chimaeras, Lampreys & Hagfish (+ Adult & Juvenile Offline WebP Thumbnails)",
+  "record_count": 1716,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 1265,
+  "juvenile_larval_and_phase_thumbnails": 162,
+  "built_at_utc": "2026-12-11T13:30:11Z",
   "artifacts": {
     "wtf_global_elasmobranchs_agnatha.db.gz": {
-      "sha256": "2a91f77fbe9fbc11cff6c2be93ebfb63aaa2be0737341f324eb63eaff0683f58",
-      "bytes": 132259
+      "sha256": "01a3700c9a8f260ab0cfc2b727a17e25aff1249703ec75792d5dec8139b35d0a",
+      "bytes": 14039019
     },
     "wtf_global_elasmobranchs_agnatha.sql.gz": {
-      "sha256": "8df78a7dd1a3cdf892cfc209b3d361288a54c161b19f05bd033783e12821d5a8",
-      "bytes": 130164
+      "sha256": "5ebe2d13bc65840cf72e67a67d2224d2383af7b3e8d7af95163a1b2335443f3e",
+      "bytes": 146408
+    },
+    "wtf_global_elasmobranchs_agnatha.csv": {
+      "sha256": "080efdb4ba990298390d90f8e4e8ce872b626262d2f40ab618d56a7c80aa3088",
+      "bytes": 249588,
+      "rows": 1716
     }
   }
 }
