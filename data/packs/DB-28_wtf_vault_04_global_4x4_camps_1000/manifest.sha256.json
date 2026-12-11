@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-28",
+  "slug": "wtf_vault_04_global_4x4_camps_1000",
+  "pillar": "TRACK",
+  "description": "Split Discovery Vault 4 \u2014 1,000 Curated Global Technical 4x4 Trails & Remote Overland Camps",
+  "record_count": 1000,
+  "built_at_utc": "2026-12-11T04:10:35Z",
+  "artifacts": {
+    "wtf_vault_04_global_4x4_camps_1000.db.gz": {
+      "sha256": "f4b57b5b0c2a2b8d8818b86feaaaf52d5b03b2db63f73ca39b15a9515fd4ca6e",
+      "bytes": 78191
+    },
+    "wtf_vault_04_global_4x4_camps_1000.sql.gz": {
+      "sha256": "5a308d15e0b94c54516b119c7f217f9db67d20fac4cdcb8329b4f4720f8f11cd",
+      "bytes": 80813
+    }
+  }
+}
