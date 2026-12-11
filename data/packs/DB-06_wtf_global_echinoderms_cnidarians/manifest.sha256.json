@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-06",
+  "slug": "wtf_global_echinoderms_cnidarians",
+  "pillar": "WATER",
+  "description": "Sea Urchins, Sea Cucumbers, Sea Stars, Corals, Anemones & Jellyfish",
+  "record_count": 7997,
+  "built_at_utc": "2026-12-11T04:09:36Z",
+  "artifacts": {
+    "wtf_global_echinoderms_cnidarians.db.gz": {
+      "sha256": "c10f74279eab4c596b87ec4db96e32efcc5edb28457fa10324434510cfc2102d",
+      "bytes": 726776
+    },
+    "wtf_global_echinoderms_cnidarians.sql.gz": {
+      "sha256": "7bd1109e6eedc313232d7facc22ebc56f9472030ba2d8f409fff95bc875d49ce",
+      "bytes": 729537
+    }
+  }
+}
