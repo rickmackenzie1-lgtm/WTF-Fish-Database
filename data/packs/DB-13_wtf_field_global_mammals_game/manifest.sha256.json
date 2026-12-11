@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-13",
+  "slug": "wtf_field_global_mammals_game",
+  "pillar": "FIELD",
+  "description": "All World Mammals \u2014 Vermin/Feral Pests, Dual Trophy/Consumption, Dangerous Game & Zoo/Protected",
+  "record_count": 3993,
+  "built_at_utc": "2026-12-11T04:09:52Z",
+  "artifacts": {
+    "wtf_field_global_mammals_game.db.gz": {
+      "sha256": "0cf9dc4e058356eaa8798f58988b4215662af62a8165b386943cd2c492e3b8d0",
+      "bytes": 483210
+    },
+    "wtf_field_global_mammals_game.sql.gz": {
+      "sha256": "d0238277bfdb5e4027b53543ca7bac486d0819186d21a1b5f3aecc4d11fabcd7",
+      "bytes": 492812
+    }
+  }
+}
