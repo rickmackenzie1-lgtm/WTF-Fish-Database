@@ -2,17 +2,21 @@
   "db_id": "DB-08",
   "slug": "wtf_global_herps_mammals_seabirds",
   "pillar": "WATER",
-  "description": "Frogs/Tadpoles, Crocs, Sea Turtles, Sea Snakes, Whales, Dolphins & Seabirds",
-  "record_count": 8088,
-  "built_at_utc": "2026-12-11T04:09:41Z",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Amphibians, Aquatic Reptiles, Marine Mammals & Seabirds (+ Tadpole/Juvenile & Adult Offline WebP Thumbnails)",
+  "record_count": 2899,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 3223,
+  "juvenile_larval_and_phase_thumbnails": 324,
+  "built_at_utc": "2026-12-11T05:44:25Z",
   "artifacts": {
     "wtf_global_herps_mammals_seabirds.db.gz": {
-      "sha256": "9292319f4704cd0d23af86d0779460ed8aa967f9bc7dbfca1d72990b24d0c5d3",
-      "bytes": 938388
+      "sha256": "39288d48ea438f258b8a1f39639c78db580bee66ee65e50791c36a31359f3720",
+      "bytes": 45703806
     },
     "wtf_global_herps_mammals_seabirds.sql.gz": {
-      "sha256": "d7d0f8c17fc518b7840d146e660cc6d17523fae0cc011017322348bbb84e8da7",
-      "bytes": 960002
+      "sha256": "0f72b5ea1a1eaf2046b66a05dede2ae364e1d6121085c84d107d71290aa21d1e",
+      "bytes": 307008
     }
   }
 }
