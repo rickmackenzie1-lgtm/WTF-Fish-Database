@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-12",
+  "slug": "wtf_planetary_all_water_master",
+  "pillar": "WATER",
+  "description": "Planetary All-Water Hydrosphere H-01 to H-12 (Oceans, Reefs, Rivers, Dams & Ephemeral Puddles)",
+  "record_count": 0,
+  "built_at_utc": "2026-12-11T04:18:21Z",
+  "artifacts": {
+    "wtf_planetary_all_water_master.db.gz": {
+      "sha256": "e1038fd4cee2343eba0ca88c280ba59186659ea2865f1e0cef948bbb97049e17",
+      "bytes": 1216
+    },
+    "wtf_planetary_all_water_master.sql.gz": {
+      "sha256": "6649daa4834a5ac472a63ae377d0bab693d862e04d774e927c04eb2681e9dd5a",
+      "bytes": 811
+    }
+  }
+}
