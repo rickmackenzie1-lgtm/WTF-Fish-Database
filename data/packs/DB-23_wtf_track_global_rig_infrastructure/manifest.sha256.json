@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-23",
+  "slug": "wtf_track_global_rig_infrastructure",
+  "pillar": "TRACK",
+  "description": "Global Low-Clearance Bridges (1,000m Siren), Remote Fuel/AdBlue Gaps, Water Bores, Dump Points & Air",
+  "record_count": 0,
+  "built_at_utc": "2026-12-11T04:13:28Z",
+  "artifacts": {
+    "wtf_track_global_rig_infrastructure.db.gz": {
+      "sha256": "4118a6b02051c487ac2441414cf3a06573ee2efea9b85c484b99248d5b73b6ee",
+      "bytes": 1238
+    },
+    "wtf_track_global_rig_infrastructure.sql.gz": {
+      "sha256": "4a279e36538ee8c5a8a9b96fb0d36b9d7f6c6a9256a990172403fef8e2d3594d",
+      "bytes": 837
+    }
+  }
+}
