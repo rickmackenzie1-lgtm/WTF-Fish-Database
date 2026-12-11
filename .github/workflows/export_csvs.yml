@@ -1,0 +1,42 @@
+name: Export All 28 Packs to CSV (Fast Offline)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  export-csvs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate CSV files from all 28 .db.gz packs
+        run: python scripts/export_csvs.py
+
+      - name: Bundle All 28 CSVs Into 1 Downloadable ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: WTF-All-28-Planetary-CSVs
+          path: data/packs/*/*.csv
+          retention-days: 30
+
+      - name: Commit & Push all 28 CSVs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/packs/*/*.csv
+          if git diff --cached --quiet; then
+            echo "No CSV changes to commit."
+            exit 0
+          fi
+          git commit -m "Export clean Excel-ready CSVs for all 28 planetary databases"
+          git pull --rebase origin main
+          git push origin main
