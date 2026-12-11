@@ -2,17 +2,21 @@
   "db_id": "DB-19",
   "slug": "wtf_track_global_gold_fossicking",
   "pillar": "TRACK",
-  "description": "Global Goldfields & Gemstones \u2014 Paid Pay-to-Dig Leases, Free Crown Panning & Active Claim Alerts",
-  "record_count": 0,
-  "built_at_utc": "2026-12-11T04:13:07Z",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary Historic Mines, Mineshafts, Adits & Mineral Prospecting Sites across All 36 Global Sectors",
+  "record_count": 2511,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T06:15:32Z",
   "artifacts": {
     "wtf_track_global_gold_fossicking.db.gz": {
-      "sha256": "96abd1dcc78efc57917b5a20bd0cf11c126df01985c1b560f6f5439b5bcbdb33",
-      "bytes": 1229
+      "sha256": "4556a0afe44a417091c9e05fdeb268d6eea133cc82ba9d5776ef9902361fa334",
+      "bytes": 352582
     },
     "wtf_track_global_gold_fossicking.sql.gz": {
-      "sha256": "9738e9d447f45fe60b83fcce93b792cdc20d6f8354ae072a190ed9ccffddb831",
-      "bytes": 836
+      "sha256": "c5079ceb3539312fb8dd26269444ed00bb59b40c81940e3f3b8c8a1dd8d3c712",
+      "bytes": 492105
     }
   }
 }
