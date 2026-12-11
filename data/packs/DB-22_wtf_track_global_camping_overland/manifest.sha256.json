@@ -2,17 +2,21 @@
   "db_id": "DB-22",
   "slug": "wtf_track_global_camping_overland",
   "pillar": "TRACK",
-  "description": "Global Free Bush Camps, BLM Dispersed Sites, Showgrounds, 24h Rest Stops & Caravan Parks",
-  "record_count": 0,
-  "built_at_utc": "2026-12-11T04:11:47Z",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary Remote Campsites, Bivouacs & Overland Stops across All 36 Global Sectors",
+  "record_count": 630,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T06:49:11Z",
   "artifacts": {
     "wtf_track_global_camping_overland.db.gz": {
-      "sha256": "692164eeb77079e1d1c807a64a27c881e0aed558a9d7a07d47326986ab635ac8",
-      "bytes": 1226
+      "sha256": "f709bfbcc55fa042c6893d4b9bb4e49dcca43199f11153ae8234768b46e039fc",
+      "bytes": 114387
     },
     "wtf_track_global_camping_overland.sql.gz": {
-      "sha256": "8504056ded1892e7994edb9d8ac80d3c966d81222f752c151d09717f437495e2",
-      "bytes": 822
+      "sha256": "ac0c7fa0a6e1e48c63b75d5e90a5c0f8b11c7227ed342034ce5a91a7c5541ebc",
+      "bytes": 159228
     }
   }
 }
