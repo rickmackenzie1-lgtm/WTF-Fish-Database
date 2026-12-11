@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-11",
+  "slug": "wtf_forensic_media_signatures",
+  "pillar": "SHARED",
+  "description": "Universal Dual-Pass Forensic Signatures (Book Halftone, Screen Moire, Aquarium Glass, Zoo & Taxidermy)",
+  "record_count": 9,
+  "built_at_utc": "2026-12-11T04:09:32Z",
+  "artifacts": {
+    "wtf_forensic_media_signatures.db.gz": {
+      "sha256": "609be47b0aa8ed052734bd622b2696def0e1dfc10c4011ff1dd75c47d29af704",
+      "bytes": 1908
+    },
+    "wtf_forensic_media_signatures.sql.gz": {
+      "sha256": "d0f5d508ed83a2244c1522ce7e6855ff5f3830896ac4d2801480f3c2c0c5ca0c",
+      "bytes": 1512
+    }
+  }
+}
