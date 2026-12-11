@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-15",
+  "slug": "wtf_field_venom_hazards_reptiles",
+  "pillar": "FIELD",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Venomous Snakes, Reptiles, Spiders, Scorpions & Ticks (+ Juvenile Ontogenetic & Adult Offline WebP Thumbnails)",
+  "record_count": 4000,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 4172,
+  "juvenile_larval_and_phase_thumbnails": 176,
+  "built_at_utc": "2026-12-11T20:49:31Z",
+  "artifacts": {
+    "wtf_field_venom_hazards_reptiles.db.gz": {
+      "sha256": "3c450a45496a05b3b7b0835db65edaa587d773595fd9bf2a4038e7795037e385",
+      "bytes": 61037276
+    },
+    "wtf_field_venom_hazards_reptiles.sql.gz": {
+      "sha256": "8d48d51dc5f15fb10c51987ee895542ae43461aa7080d5b4cfebe96f231b8f94",
+      "bytes": 394010
+    },
+    "wtf_field_venom_hazards_reptiles.csv": {
+      "sha256": "5520a141907912c8e10b10ed33a9690f31d577cc0f076b8a681116cc80c4d1d7",
+      "bytes": 642839,
+      "rows": 4000
+    }
+  }
+}
