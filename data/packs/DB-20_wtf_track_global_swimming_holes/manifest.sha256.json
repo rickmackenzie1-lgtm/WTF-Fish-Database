@@ -2,21 +2,17 @@
   "db_id": "DB-20",
   "slug": "wtf_track_global_swimming_holes",
   "pillar": "TRACK",
-  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
-  "description": "Planetary Wild Waterfalls, Natural Springs & Backcountry Swimming Holes across All 36 Global Sectors",
-  "record_count": 756,
-  "offline_150x150_webp_thumbnails": false,
-  "total_stage_thumbnails": 0,
-  "juvenile_larval_and_phase_thumbnails": 0,
-  "built_at_utc": "2026-12-11T06:17:06Z",
+  "description": "Global Swimming Holes \u2014 Common Family Pools & Remote Secluded Plunge Pools/Hot Springs/Cenotes",
+  "record_count": 0,
+  "built_at_utc": "2026-12-11T04:11:36Z",
   "artifacts": {
     "wtf_track_global_swimming_holes.db.gz": {
-      "sha256": "37d431ff9c57e1fa4f095001dea062eea03cd47c7ac47352d3c18f9b0f184d97",
-      "bytes": 106775
+      "sha256": "6d75cb5df565e0752d3b9da612a43a836b8a20aae76a8866b6f500367e44d227",
+      "bytes": 1224
     },
     "wtf_track_global_swimming_holes.sql.gz": {
-      "sha256": "c126937a855edc3e0639c45e3d83e33e93188aa4650752745df4ccb8c7f752d3",
-      "bytes": 148829
+      "sha256": "de2839e8d27de6463ad10d7063c7e996d5cb28520faee1f283a2fba506098600",
+      "bytes": 828
     }
   }
 }
