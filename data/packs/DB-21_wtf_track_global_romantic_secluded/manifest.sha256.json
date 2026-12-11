@@ -2,17 +2,21 @@
   "db_id": "DB-21",
   "slug": "wtf_track_global_romantic_secluded",
   "pillar": "TRACK",
-  "description": "Global Romantic Secluded Escapes \u2014 Bortle 1-2 Star Camps, Wild Hot Tubs, Lookouts & Private Coves",
-  "record_count": 0,
-  "built_at_utc": "2026-12-11T04:10:07Z",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary Secluded Viewpoints, Coastal Coves & Dark-Sky Lookouts across All 36 Global Sectors",
+  "record_count": 504,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T06:25:46Z",
   "artifacts": {
     "wtf_track_global_romantic_secluded.db.gz": {
-      "sha256": "a795b73985f57c2f31ace0b5eef5b0a46b91a877490508f298bc735ef37ae640",
-      "bytes": 1229
+      "sha256": "94850c53cb6f1862a327e3f32540a143be39654af2632c1ee71106a0a53fdbeb",
+      "bytes": 87149
     },
     "wtf_track_global_romantic_secluded.sql.gz": {
-      "sha256": "436d0d9833cb9134220d68d7516800e845ad73e591f9e5f0eb85897f8629cc85",
-      "bytes": 833
+      "sha256": "c226c15fc159741080de0bffe6af2156f09bc4cb68e73a10002f8ebe1cda3d08",
+      "bytes": 119631
     }
   }
 }
