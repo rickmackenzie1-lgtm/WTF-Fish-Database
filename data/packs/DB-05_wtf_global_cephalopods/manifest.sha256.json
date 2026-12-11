@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-05",
+  "slug": "wtf_global_cephalopods",
+  "pillar": "WATER",
+  "description": "Squid, Cuttlefish, Octopuses (incl. Blue-Ringed) & Nautiluses",
+  "record_count": 888,
+  "built_at_utc": "2026-12-11T04:09:18Z",
+  "artifacts": {
+    "wtf_global_cephalopods.db.gz": {
+      "sha256": "6c795c859c0c3bdd69cd05f69aed49728a89940f42487e9d48a122d480443490",
+      "bytes": 89440
+    },
+    "wtf_global_cephalopods.sql.gz": {
+      "sha256": "dda86663abdb1e8eba7a4ebeb0dad9443b9f7003b105e806586d2f59386f18ec",
+      "bytes": 87919
+    }
+  }
+}
