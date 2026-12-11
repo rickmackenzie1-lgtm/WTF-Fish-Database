@@ -1,18 +1,22 @@
 {
   "db_id": "DB-27",
   "slug": "wtf_vault_03_global_romance_1000",
-  "pillar": "TRACK",
-  "description": "Split Discovery Vault 3 \u2014 1,000 Curated Global Romantic Secluded & Bortle-1 Star Escapes",
+  "pillar": "VAULT",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary 1,000 Secluded Lookout & Dark-Sky Escape Vault Balanced Equally Across All 36 Global Sectors",
   "record_count": 1000,
-  "built_at_utc": "2026-12-11T04:10:28Z",
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T06:48:17Z",
   "artifacts": {
     "wtf_vault_03_global_romance_1000.db.gz": {
-      "sha256": "2db2e1b0af3aeda6d05eecad69e4aa0f49dd70d28b4a3eab207493dccd54d4b3",
-      "bytes": 78216
+      "sha256": "bb8afb494486352ea01c24a4f0493677bf655b859024ad50335861206778dca3",
+      "bytes": 65184
     },
     "wtf_vault_03_global_romance_1000.sql.gz": {
-      "sha256": "bb0d40bcf8e4266c4a08821ce7ee006ffcf0facfd43d8be04caedcecf3eba0e3",
-      "bytes": 80847
+      "sha256": "f4807b49adb258aebd597b8274be0f98025c3374f48216888d2c33fde1130d4e",
+      "bytes": 97300
     }
   }
 }
