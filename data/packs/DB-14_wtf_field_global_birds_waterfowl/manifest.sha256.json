@@ -2,17 +2,21 @@
   "db_id": "DB-14",
   "slug": "wtf_field_global_birds_waterfowl",
   "pillar": "FIELD",
-  "description": "All World Birds \u2014 Waterfowl, Upland Gamebirds, Pest Corvids & Protected Dawn Look-Alikes",
-  "record_count": 4000,
-  "built_at_utc": "2026-12-11T04:10:00Z",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Waterfowl, Upland Gamebirds & Protected Bird Species (+ Juvenile & Breeding/Non-Breeding Offline WebP Thumbnails)",
+  "record_count": 2249,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 2474,
+  "juvenile_larval_and_phase_thumbnails": 246,
+  "built_at_utc": "2026-12-11T05:47:24Z",
   "artifacts": {
     "wtf_field_global_birds_waterfowl.db.gz": {
-      "sha256": "718db829caca76c5e37fca77b45104333246188a17c3bee5f847229b28d68ce9",
-      "bytes": 468181
+      "sha256": "50188a32d122460e877aefccea94d789deae3e5efb0edaa63887c6e624d6338f",
+      "bytes": 27063917
     },
     "wtf_field_global_birds_waterfowl.sql.gz": {
-      "sha256": "711ca5851ebd8ed8e231c2086f361b560554f557ca7270f6cb61aee803abc453",
-      "bytes": 482438
+      "sha256": "5f624b8bcb99311dd22fa26d7743c84519ce7f1c41621f2b0586fa24b3ce97c2",
+      "bytes": 224264
     }
   }
 }
