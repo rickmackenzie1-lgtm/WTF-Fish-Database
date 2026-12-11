@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-16",
+  "slug": "wtf_field_tracks_scat_forage_flora",
+  "pillar": "FIELD",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Edible & Toxic Wild Fungi & Field Forage (+ Button/Immature & Mature Offline WebP Thumbnails)",
+  "record_count": 4000,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 3999,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T20:53:55Z",
+  "artifacts": {
+    "wtf_field_tracks_scat_forage_flora.db.gz": {
+      "sha256": "9cb371064f1ccb826355351b26e0a6d79f5937a660cad6baaf84857f43df256d",
+      "bytes": 69281082
+    },
+    "wtf_field_tracks_scat_forage_flora.sql.gz": {
+      "sha256": "40c379cbefa3ee4ada252adc7a61b70a8117c9e6606faea410682c6651473d23",
+      "bytes": 398822
+    },
+    "wtf_field_tracks_scat_forage_flora.csv": {
+      "sha256": "b979c1ddc116f7f63ff8030b931d64b3c395b579de3d326430c44444d6dde6d3",
+      "bytes": 629750,
+      "rows": 4000
+    }
+  }
+}
