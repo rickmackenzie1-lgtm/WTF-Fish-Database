@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-26",
+  "slug": "wtf_vault_02_global_swim_1000",
+  "pillar": "VAULT",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary 1,000 Wild Swim, Waterfall & Natural Spring Vault Balanced Equally Across All 36 Global Sectors",
+  "record_count": 1000,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T23:04:46Z",
+  "artifacts": {
+    "wtf_vault_02_global_swim_1000.db.gz": {
+      "sha256": "aa6e7ec19693eea96296d5a5ca27a62d9bcbe7a54bde4457c21db3a8da1528b5",
+      "bytes": 65420
+    },
+    "wtf_vault_02_global_swim_1000.sql.gz": {
+      "sha256": "eb0476002634355cf5c31a5b0501ee90893354ae75e86c536073d63e47770870",
+      "bytes": 97163
+    },
+    "wtf_vault_02_global_swim_1000.csv": {
+      "sha256": "2a3cec0a7b8c2d1e682687972fd4ef8987df9bfc86f2e6ff5f877f3ea727afa6",
+      "bytes": 374050,
+      "rows": 1000
+    }
+  }
+}
