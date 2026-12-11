@@ -4,125 +4,138 @@ on:
   workflow_dispatch:
     inputs:
       rebuild_scope:
-        description: "all_28 = full planetary rebuild | species_and_missing = 13 species packs + missing folders | single_pack = 1 DB"
+        description: "Which packs to build?"
         required: true
-        default: "all_28"
+        default: "flagged_11"
         type: choice
         options:
+          - flagged_11
           - all_28
-          - species_and_missing
           - single_pack
       single_db_id:
-        description: "If single_pack selected, enter DB ID (e.g. DB-01)"
+        description: "If single_pack, enter DB-01 through DB-28"
         required: false
-        default: "DB-01"
-  push:
-    branches:
-      - main
-    paths:
-      - "scripts/harvest_individual_db.py"
-      - ".github/workflows/build_database.yml"
-  schedule:
-    - cron: "0 */12 * * *"
+        default: "DB-04"
+        type: string
 
 permissions:
   contents: write
 
 jobs:
-  prepare-matrix:
+  select-matrix:
     runs-on: ubuntu-latest
     outputs:
-      db_list: ${{ steps.set-matrix.outputs.db_list }}
+      db_list: ${{ steps.set-list.outputs.db_list }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Select Target Database Packs
-        id: set-matrix
+      - name: Resolve pack matrix
+        id: set-list
         run: |
-          python3 - << 'EOF'
-          import json, os
-          from pathlib import Path
+          SCOPE="${{ inputs.rebuild_scope }}"
+          SINGLE="${{ inputs.single_db_id }}"
+          if [ "$SCOPE" = "single_pack" ]; then
+            echo "db_list=[\"$SINGLE\"]" >> "$GITHUB_OUTPUT"
+          elif [ "$SCOPE" = "flagged_11" ]; then
+            echo 'db_list=["DB-04","DB-01","DB-02","DB-12","DB-20","DB-17","DB-18","DB-19","DB-21","DB-22","DB-23"]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'db_list=["DB-01","DB-02","DB-03","DB-04","DB-05","DB-06","DB-07","DB-08","DB-09","DB-10","DB-11","DB-12","DB-13","DB-14","DB-15","DB-16","DB-17","DB-18","DB-19","DB-20","DB-21","DB-22","DB-23","DB-24","DB-25","DB-26","DB-27","DB-28"]' >> "$GITHUB_OUTPUT"
+          fi
 
-          scope = "${{ github.event.inputs.rebuild_scope }}" or "all_28"
-          single_id = ("${{ github.event.inputs.single_db_id }}" or "DB-01").strip().upper()
-
-          all_28 = [f"DB-{i:02d}" for i in range(1, 29)]
-          species_13 = [f"DB-{i:02d}" for i in range(1, 10)] + ["DB-13", "DB-14", "DB-15", "DB-16"]
-
-          if scope == "single_pack":
-              selected = [single_id]
-          elif scope == "species_and_missing":
-              existing_prefixes = set()
-              packs_root = Path("data/packs")
-              if packs_root.exists():
-                  for p in packs_root.iterdir():
-                      if p.is_dir() and "_" in p.name:
-                          existing_prefixes.add(p.name.split("_", 1)[0])
-              missing_non_species = [db for db in all_28 if db not in species_13 and db not in existing_prefixes]
-              selected = sorted(set(species_13 + missing_non_species))
-          else:
-              selected = all_28
-
-          print("Selected packs to build:", selected)
-          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
-              fh.write(f"db_list={json.dumps(selected)}\n")
-          EOF
-
-  harvest-individual-pack:
-    needs: prepare-matrix
+  build-packs:
+    needs: select-matrix
     runs-on: ubuntu-latest
-    timeout-minutes: 55
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 2
       matrix:
-        db_id: ${{ fromJson(needs.prepare-matrix.outputs.db_list) }}
-
+        db_id: ${{ fromJson(needs.select-matrix.outputs.db_list) }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install dependencies (Pillow + NumPy + ONNX Runtime CPU)
+      - name: Install required Python packages
         run: |
           python -m pip install --upgrade pip
-          pip install requests pillow numpy onnxruntime
+          pip install requests numpy Pillow onnxruntime
 
-      - name: Build Planetary Pack ${{ matrix.db_id }} (150x150 WebP + Juvenile/Adult Morphs + 36-Sector Global)
-        run: |
-          python scripts/harvest_individual_db.py --db-id "${{ matrix.db_id }}" --out-root data/packs
+      - name: Harvest & Build ${{ matrix.db_id }} (.db.gz + .sql.gz + .csv)
+        run: python scripts/harvest_individual_db.py --db-id "${{ matrix.db_id }}"
 
-      - name: Upload Pack Artifact (${{ matrix.db_id }})
-        uses: actions/upload-artifact@v4
-        with:
-          name: WTF-Pack-${{ matrix.db_id }}
-          path: data/packs/${{ matrix.db_id }}_*
-          retention-days: 14
-
-      - name: Commit & Push Pack Safely (8x Rebase Retry Loop — Zero Dropped Packs)
+      - name: Commit & Push ${{ matrix.db_id }} safely with rebase retry
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
+          PACK_DIR=$(ls -d data/packs/${{ matrix.db_id }}_* 2>/dev/null || true)
+          if [ -z "$PACK_DIR" ]; then
+            echo "[FATAL] Expected output directory for ${{ matrix.db_id }} not found."
+            exit 1
+          fi
           for attempt in 1 2 3 4 5 6 7 8; do
-            git add data/packs/${{ matrix.db_id }}_*
-            if git diff --cached --quiet; then
-              echo "No binary changes to commit for ${{ matrix.db_id }}."
-              break
+            git add "$PACK_DIR"
+            if ! git diff --cached --quiet; then
+              git commit -m "Build ${{ matrix.db_id }} (v3.2 clean schema + CSV)"
             fi
-            git commit -m "Auto-harvest planetary pack ${{ matrix.db_id }}: 150x150 WebP + juvenile/adult morphs & global 36-sector grid" || true
-            if git pull --rebase -X theirs origin main && git push origin main; then
-              echo "Successfully pushed ${{ matrix.db_id }} on attempt ${attempt}."
-              break
-            fi
-            echo "Push collision on attempt ${attempt}, backing off..."
-            git rebase --abort || true
-            git fetch origin main
-            git reset --soft origin/main
-            sleep $((attempt * 4 + RANDOM % 6))
+            git pull --rebase -X theirs origin main && git push origin main && exit 0
+            echo "[RETRY $attempt] Concurrent push detected — waiting $((attempt * 3))s..."
+            sleep $((attempt * 3))
           done
+          exit 1
+
+  finalize-and-bundle-csvs:
+    needs: build-packs
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest main with all 28 packs
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Ensure every pack has an up-to-date CSV & Run Full 28-Pack Audit
+        run: |
+          python scripts/export_csvs.py
+          python - << 'EOF'
+          import csv
+          from pathlib import Path
+          csvs = sorted(Path("data/packs").glob("*/*.csv"))
+          print(f"\n================ 28-PACK PLANETARY AUDIT ({len(csvs)}/28) ================")
+          total_rows = 0
+          for p in csvs:
+              with open(p, encoding="utf-8-sig") as f:
+                  reader = list(csv.reader(f))
+              hdr = reader[0] if reader else []
+              cnt = max(0, len(reader) - 1)
+              total_rows += cnt
+              print(f"{p.parent.name:44s} | {cnt:6d} rows | {len(hdr):2d} cols | {hdr[:4]}")
+          print(f"==================================================================")
+          print(f"TOTAL VERIFIED ROWS ACROSS {len(csvs)} PACKS: {total_rows:,}\n")
+          EOF
+
+      - name: Commit any missing CSVs to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/packs/*/*.csv
+          if ! git diff --cached --quiet; then
+            git commit -m "Sync all 28 planetary CSV exports"
+            git pull --rebase origin main
+            git push origin main
+          fi
+
+      - name: Upload Complete 28-Pack Excel CSV Bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: WTF-All-28-Planetary-CSVs
+          path: data/packs/*/*.csv
+          retention-days: 30
