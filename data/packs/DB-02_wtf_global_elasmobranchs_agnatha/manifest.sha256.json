@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-02",
+  "slug": "wtf_global_elasmobranchs_agnatha",
+  "pillar": "WATER",
+  "description": "Sharks, Rays, Skates, Sawfish, Chimaeras, Lampreys & Hagfish",
+  "record_count": 1246,
+  "built_at_utc": "2026-12-11T04:09:22Z",
+  "artifacts": {
+    "wtf_global_elasmobranchs_agnatha.db.gz": {
+      "sha256": "2a91f77fbe9fbc11cff6c2be93ebfb63aaa2be0737341f324eb63eaff0683f58",
+      "bytes": 132259
+    },
+    "wtf_global_elasmobranchs_agnatha.sql.gz": {
+      "sha256": "8df78a7dd1a3cdf892cfc209b3d361288a54c161b19f05bd033783e12821d5a8",
+      "bytes": 130164
+    }
+  }
+}
