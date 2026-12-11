@@ -6,11 +6,11 @@ on:
       rebuild_scope:
         description: "Which packs to build?"
         required: true
-        default: "flagged_11"
+        default: "all_28"
         type: choice
         options:
-          - flagged_11
           - all_28
+          - flagged_11
           - single_pack
       single_db_id:
         description: "If single_pack, enter DB-01 through DB-28"
@@ -43,6 +43,7 @@ jobs:
   build-packs:
     needs: select-matrix
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -76,7 +77,8 @@ jobs:
             echo "[FATAL] Expected output directory for ${{ matrix.db_id }} not found."
             exit 1
           fi
-          for attempt in 1 2 3 4 5 6 7 8; do
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            git fetch origin main
             git add "$PACK_DIR"
             if ! git diff --cached --quiet; then
               git commit -m "Build ${{ matrix.db_id }} (v3.2 clean schema + CSV)"
@@ -102,13 +104,56 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Ensure every pack has an up-to-date CSV & Run Full 28-Pack Audit
+      - name: Backfill any missing CSVs from .db.gz & Run Full 28-Pack Audit
         run: |
-          python scripts/export_csvs.py
           python - << 'EOF'
           import csv
+          import gzip
+          import shutil
+          import sqlite3
           from pathlib import Path
-          csvs = sorted(Path("data/packs").glob("*/*.csv"))
+
+          PRIMARY_TABLES = [
+              "species_master",
+              "fossil_taxa_master",
+              "forensic_media_signatures",
+              "geology_minerals_master",
+              "spatial_pois_master",
+              "curated_discovery_vault_1000",
+          ]
+          SKIP_COLS = {"thumbnail_blob", "embedding_blob"}
+
+          packs_root = Path("data/packs")
+          packs_root.mkdir(parents=True, exist_ok=True)
+
+          for pack_dir in sorted(packs_root.glob("DB-*")):
+              if not pack_dir.is_dir():
+                  continue
+              db_gz_files = list(pack_dir.glob("*.db.gz"))
+              if not db_gz_files:
+                  continue
+              db_gz = db_gz_files[0]
+              slug = db_gz.name[:-len(".db.gz")]
+              csv_path = pack_dir / f"{slug}.csv"
+              if not csv_path.exists() or csv_path.stat().st_size == 0:
+                  tmp_db = pack_dir / "_tmp_extract.db"
+                  with gzip.open(db_gz, "rb") as f_in, open(tmp_db, "wb") as f_out:
+                      shutil.copyfileobj(f_in, f_out)
+                  conn = sqlite3.connect(str(tmp_db))
+                  cur = conn.cursor()
+                  tables = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+                  t = next((tb for tb in PRIMARY_TABLES if tb in tables), None)
+                  if t:
+                      cols = [c[1] for c in cur.execute(f"PRAGMA table_info({t})").fetchall() if c[1] not in SKIP_COLS]
+                      rows = cur.execute(f"SELECT {', '.join(cols)} FROM {t}").fetchall()
+                      with open(csv_path, "w", newline="", encoding="utf-8-sig") as f_csv:
+                          w = csv.writer(f_csv)
+                          w.writerow(cols)
+                          w.writerows(rows)
+                  conn.close()
+                  tmp_db.unlink(missing_ok=True)
+
+          csvs = sorted(packs_root.glob("DB-*/*.csv"))
           print(f"\n================ 28-PACK PLANETARY AUDIT ({len(csvs)}/28) ================")
           total_rows = 0
           for p in csvs:
@@ -122,14 +167,14 @@ jobs:
           print(f"TOTAL VERIFIED ROWS ACROSS {len(csvs)} PACKS: {total_rows:,}\n")
           EOF
 
-      - name: Commit any missing CSVs to main
+      - name: Commit any backfilled CSVs to main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/packs/*/*.csv
+          git add data/packs/*/*.csv 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "Sync all 28 planetary CSV exports"
-            git pull --rebase origin main
+            git pull --rebase -X theirs origin main
             git push origin main
           fi
 
