@@ -2,17 +2,27 @@
   "db_id": "DB-20",
   "slug": "wtf_track_global_swimming_holes",
   "pillar": "TRACK",
-  "description": "Global Swimming Holes \u2014 Common Family Pools & Remote Secluded Plunge Pools/Hot Springs/Cenotes",
-  "record_count": 0,
-  "built_at_utc": "2026-12-11T04:11:36Z",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary Wild Waterfalls, Natural Springs, Hot Springs & Backcountry Swimming Holes across All 36 Global Sectors",
+  "record_count": 4000,
+  "csv_columns": 8,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T15:26:45Z",
   "artifacts": {
     "wtf_track_global_swimming_holes.db.gz": {
-      "sha256": "6d75cb5df565e0752d3b9da612a43a836b8a20aae76a8866b6f500367e44d227",
-      "bytes": 1224
+      "sha256": "b108e5168cf8dcb060fb081f39bb26848f00fb4d215e9590d395913c6a3d44d4",
+      "bytes": 557970
     },
     "wtf_track_global_swimming_holes.sql.gz": {
-      "sha256": "de2839e8d27de6463ad10d7063c7e996d5cb28520faee1f283a2fba506098600",
-      "bytes": 828
+      "sha256": "186f73804adcd7ab6da5b4809fbd05082130cfccc15888a82f9befde825b2a32",
+      "bytes": 793764
+    },
+    "wtf_track_global_swimming_holes.csv": {
+      "sha256": "00b3e94ba96c4e8fcc830d8568d2aa46efca35d5840c4fe7037e762024d57d66",
+      "bytes": 837300,
+      "rows": 4000
     }
   }
 }
