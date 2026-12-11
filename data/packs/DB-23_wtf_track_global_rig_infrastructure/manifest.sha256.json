@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-23",
+  "slug": "wtf_track_global_rig_infrastructure",
+  "pillar": "TRACK",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary Remote Fuel, Ranger Stations, Rig Resupply & Expedition Infrastructure across All 36 Global Sectors",
+  "record_count": 4000,
+  "csv_columns": 8,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T22:38:17Z",
+  "artifacts": {
+    "wtf_track_global_rig_infrastructure.db.gz": {
+      "sha256": "cff4831c517d2214a947e39ab0e0d50f0b6f16782b1d5a70753c63ee7e440795",
+      "bytes": 189266
+    },
+    "wtf_track_global_rig_infrastructure.sql.gz": {
+      "sha256": "8b21288d6483a2369ae070c512f005575af8debce187d9b6f3e5182886a0387a",
+      "bytes": 322855
+    },
+    "wtf_track_global_rig_infrastructure.csv": {
+      "sha256": "3975e1c2b410ad123c6801fb40c569b4d52a86038c66f7ac6afaffc022952dd6",
+      "bytes": 866596,
+      "rows": 4000
+    }
+  }
+}
