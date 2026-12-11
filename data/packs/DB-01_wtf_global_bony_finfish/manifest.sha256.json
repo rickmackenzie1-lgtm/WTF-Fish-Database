@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-01",
+  "slug": "wtf_global_bony_finfish",
+  "pillar": "WATER",
+  "description": "Actinopterygii Bony Finfish (incl. Polar Icefish, Rescued Minnow/Shiner/Dace & 59-Term Aquarium Router)",
+  "record_count": 6998,
+  "built_at_utc": "2026-12-11T04:09:38Z",
+  "artifacts": {
+    "wtf_global_bony_finfish.db.gz": {
+      "sha256": "54fb24eee24cae73b6e15958c342d16d92c15e8dec53f8fabfd7b21abb49cbdb",
+      "bytes": 857279
+    },
+    "wtf_global_bony_finfish.sql.gz": {
+      "sha256": "bc0082b4e2bdd842ed5e334aca1bcd0a2564e7372dd3b27b632982640dadbe55",
+      "bytes": 885703
+    }
+  }
+}
