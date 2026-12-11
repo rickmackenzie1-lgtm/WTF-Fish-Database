@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-17",
+  "slug": "wtf_field_global_hunting_lands",
+  "pillar": "FIELD",
+  "description": "254-Jurisdiction Global Hunting Estates, Public Forests & WDPA 50m No-Shoot National Park Buffers",
+  "record_count": 4000,
+  "built_at_utc": "2026-12-11T04:14:03Z",
+  "artifacts": {
+    "wtf_field_global_hunting_lands.db.gz": {
+      "sha256": "b9317bbc58506153e6a2ea54b1b1a3397e37367278515a3692e5148c60695daa",
+      "bytes": 608455
+    },
+    "wtf_field_global_hunting_lands.sql.gz": {
+      "sha256": "76b471609d618afa46d297d232c9e96256b9d1920e7ec7e74e48ef69c260559c",
+      "bytes": 715675
+    }
+  }
+}
