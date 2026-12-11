@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-19",
+  "slug": "wtf_track_global_gold_fossicking",
+  "pillar": "TRACK",
+  "description": "Global Goldfields & Gemstones \u2014 Paid Pay-to-Dig Leases, Free Crown Panning & Active Claim Alerts",
+  "record_count": 0,
+  "built_at_utc": "2026-12-11T04:13:07Z",
+  "artifacts": {
+    "wtf_track_global_gold_fossicking.db.gz": {
+      "sha256": "96abd1dcc78efc57917b5a20bd0cf11c126df01985c1b560f6f5439b5bcbdb33",
+      "bytes": 1229
+    },
+    "wtf_track_global_gold_fossicking.sql.gz": {
+      "sha256": "9738e9d447f45fe60b83fcce93b792cdc20d6f8354ae072a190ed9ccffddb831",
+      "bytes": 836
+    }
+  }
+}
