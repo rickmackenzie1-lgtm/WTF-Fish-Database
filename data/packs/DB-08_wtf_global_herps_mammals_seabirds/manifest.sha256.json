@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-08",
+  "slug": "wtf_global_herps_mammals_seabirds",
+  "pillar": "WATER",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Amphibians, Aquatic Reptiles, Marine Mammals & Seabirds (+ Tadpole/Juvenile & Adult Offline WebP Thumbnails)",
+  "record_count": 2899,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 3209,
+  "juvenile_larval_and_phase_thumbnails": 310,
+  "built_at_utc": "2026-12-11T20:22:38Z",
+  "artifacts": {
+    "wtf_global_herps_mammals_seabirds.db.gz": {
+      "sha256": "038f0d28f26e08c6677b199e1f7cc94ff88205818bc8f9cf7de7d2332ddc6d03",
+      "bytes": 45586327
+    },
+    "wtf_global_herps_mammals_seabirds.sql.gz": {
+      "sha256": "917e6d40c9cfc27a652837311ad1b9ec76da53fc35239d1f5b14a77e34aec1c8",
+      "bytes": 306698
+    },
+    "wtf_global_herps_mammals_seabirds.csv": {
+      "sha256": "e2b9bd680bfee84226f7a49407846f89e0015c9ca044c21efa7aaf5edeff9ed2",
+      "bytes": 474331,
+      "rows": 2899
+    }
+  }
+}
