@@ -2,21 +2,17 @@
   "db_id": "DB-01",
   "slug": "wtf_global_bony_finfish",
   "pillar": "WATER",
-  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
-  "description": "Actinopterygii Bony Finfish (incl. Polar Icefish, Rescued Minnow/Shiner/Dace, 59-Term Aquarium Router & Adult/Juvenile Offline WebP Thumbnails)",
-  "record_count": 7000,
-  "offline_150x150_webp_thumbnails": true,
-  "total_stage_thumbnails": 7258,
-  "juvenile_larval_and_phase_thumbnails": 258,
-  "built_at_utc": "2026-12-11T05:45:03Z",
+  "description": "Actinopterygii Bony Finfish (incl. Polar Icefish, Rescued Minnow/Shiner/Dace & 59-Term Aquarium Router)",
+  "record_count": 6998,
+  "built_at_utc": "2026-12-11T04:09:38Z",
   "artifacts": {
     "wtf_global_bony_finfish.db.gz": {
-      "sha256": "c3d5a1d67fc02140c94f4797947c17751dc48d8ba2b0214d1a4e699b18cd2f3c",
-      "bytes": 93277078
+      "sha256": "54fb24eee24cae73b6e15958c342d16d92c15e8dec53f8fabfd7b21abb49cbdb",
+      "bytes": 857279
     },
     "wtf_global_bony_finfish.sql.gz": {
-      "sha256": "1286f6ea707e924bad7845eaa228d0a23977e1328d7d666de14fb1ce2457d127",
-      "bytes": 747546
+      "sha256": "bc0082b4e2bdd842ed5e334aca1bcd0a2564e7372dd3b27b632982640dadbe55",
+      "bytes": 885703
     }
   }
 }
