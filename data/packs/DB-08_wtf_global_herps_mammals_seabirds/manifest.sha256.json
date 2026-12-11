@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-08",
+  "slug": "wtf_global_herps_mammals_seabirds",
+  "pillar": "WATER",
+  "description": "Frogs/Tadpoles, Crocs, Sea Turtles, Sea Snakes, Whales, Dolphins & Seabirds",
+  "record_count": 8088,
+  "built_at_utc": "2026-12-11T04:09:41Z",
+  "artifacts": {
+    "wtf_global_herps_mammals_seabirds.db.gz": {
+      "sha256": "9292319f4704cd0d23af86d0779460ed8aa967f9bc7dbfca1d72990b24d0c5d3",
+      "bytes": 938388
+    },
+    "wtf_global_herps_mammals_seabirds.sql.gz": {
+      "sha256": "d7d0f8c17fc518b7840d146e660cc6d17523fae0cc011017322348bbb84e8da7",
+      "bytes": 960002
+    }
+  }
+}
