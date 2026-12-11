@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-04",
+  "slug": "wtf_global_shellfish_molluscs",
+  "pillar": "WATER",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Bivalves, Oysters, Scallops, Clams, Abalone, Gastropods & Nudibranchs (+ Offline WebP Thumbnails)",
+  "record_count": 4000,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 3992,
+  "juvenile_larval_and_phase_thumbnails": 20,
+  "built_at_utc": "2026-12-11T20:09:18Z",
+  "artifacts": {
+    "wtf_global_shellfish_molluscs.db.gz": {
+      "sha256": "5c6055b7859d07af97d9d7563e1fb473a7ecfd8220dff5146478921dfbbac9d9",
+      "bytes": 52403966
+    },
+    "wtf_global_shellfish_molluscs.sql.gz": {
+      "sha256": "5de8041634185e9d55157e07e0d8cccab8262add40dad63829f30c23c0828c78",
+      "bytes": 392359
+    },
+    "wtf_global_shellfish_molluscs.csv": {
+      "sha256": "d05c8d0d8349fc332a848193764e8e7b69e89559e1c6ccca2925b3acbb09c89a",
+      "bytes": 626941,
+      "rows": 4000
+    }
+  }
+}
