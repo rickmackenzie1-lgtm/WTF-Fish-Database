@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-06",
+  "slug": "wtf_global_echinoderms_cnidarians",
+  "pillar": "WATER",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Sea Urchins, Sea Cucumbers, Sea Stars, Corals, Anemones & Jellyfish (+ Offline WebP Thumbnails)",
+  "record_count": 4000,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 3196,
+  "juvenile_larval_and_phase_thumbnails": 10,
+  "built_at_utc": "2026-12-11T20:13:05Z",
+  "artifacts": {
+    "wtf_global_echinoderms_cnidarians.db.gz": {
+      "sha256": "a3e6a6acec96658ad5a0bdc8cafd0bc740120f12339510c9e80ec1aa2e1ac1a0",
+      "bytes": 50535117
+    },
+    "wtf_global_echinoderms_cnidarians.sql.gz": {
+      "sha256": "3c2f22033e9fc3e1cdd107c0c7b06dfc65e2c307164d27d7eaed4e779cba4a8f",
+      "bytes": 338617
+    },
+    "wtf_global_echinoderms_cnidarians.csv": {
+      "sha256": "a6228174830bfacc596d61f4c95454410e3ed804920be44eacb3b00327483119",
+      "bytes": 584391,
+      "rows": 4000
+    }
+  }
+}
