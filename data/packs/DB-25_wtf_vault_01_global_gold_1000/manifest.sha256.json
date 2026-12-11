@@ -1,18 +1,22 @@
 {
   "db_id": "DB-25",
   "slug": "wtf_vault_01_global_gold_1000",
-  "pillar": "TRACK",
-  "description": "Split Discovery Vault 1 \u2014 1,000 Curated Global Gold & Gemstone Secret Locations",
+  "pillar": "VAULT",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary 1,000 Gold & Gemstone Prospecting Vault Balanced Equally Across All 36 Global Sectors",
   "record_count": 1000,
-  "built_at_utc": "2026-12-11T04:10:23Z",
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T06:42:00Z",
   "artifacts": {
     "wtf_vault_01_global_gold_1000.db.gz": {
-      "sha256": "854d177ef80ba76c450441b2367a4d5c992435efa0944f7f409c54072281ded2",
-      "bytes": 76728
+      "sha256": "95339e9944a548604954fe462e6f28881ff71053394712c77b3687fd039a2f1b",
+      "bytes": 74073
     },
     "wtf_vault_01_global_gold_1000.sql.gz": {
-      "sha256": "c864c53b4e7742bbb9ed2247c7dccfe1ce2e68906bb9c1c941f1a03f522a8f90",
-      "bytes": 80845
+      "sha256": "fdb2cd823f38044be68a31c7afff9aa8f2e6942499fe0211a99806c06cff3c2b",
+      "bytes": 105580
     }
   }
 }
