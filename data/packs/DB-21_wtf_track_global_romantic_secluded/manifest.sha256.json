@@ -1,0 +1,18 @@
+{
+  "db_id": "DB-21",
+  "slug": "wtf_track_global_romantic_secluded",
+  "pillar": "TRACK",
+  "description": "Global Romantic Secluded Escapes \u2014 Bortle 1-2 Star Camps, Wild Hot Tubs, Lookouts & Private Coves",
+  "record_count": 0,
+  "built_at_utc": "2026-12-11T04:10:07Z",
+  "artifacts": {
+    "wtf_track_global_romantic_secluded.db.gz": {
+      "sha256": "a795b73985f57c2f31ace0b5eef5b0a46b91a877490508f298bc735ef37ae640",
+      "bytes": 1229
+    },
+    "wtf_track_global_romantic_secluded.sql.gz": {
+      "sha256": "436d0d9833cb9134220d68d7516800e845ad73e591f9e5f0eb85897f8629cc85",
+      "bytes": 833
+    }
+  }
+}
