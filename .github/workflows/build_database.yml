@@ -1,37 +1,80 @@
-name: Build Global Fish Database
+name: Build 28 Individual Planetary Databases (Tri-Pillar Matrix)
 
 on:
   workflow_dispatch:
+    inputs:
+      target_db:
+        description: "Run ALL 28 Databases or pick 1 (e.g. ALL, DB-01, DB-12, DB-19, DB-25)"
+        required: true
+        default: "ALL"
   schedule:
-    - cron: '0 * * * *'
-  push:
-    paths:
-      - 'scripts/build_global_db.py'
-      - 'data/global_fish_species.csv'
+    - cron: "0 */6 * * *"
 
 permissions:
   contents: write
 
 jobs:
-  build-db:
+  prepare-matrix:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - id: set-matrix
+        run: |
+          ALL_DBS='["DB-01","DB-02","DB-03","DB-04","DB-05","DB-06","DB-07","DB-08","DB-09","DB-10","DB-11","DB-12","DB-13","DB-14","DB-15","DB-16","DB-17","DB-18","DB-19","DB-20","DB-21","DB-22","DB-23","DB-24","DB-25","DB-26","DB-27","DB-28"]'
+          if [ "${{ github.event.inputs.target_db }}" = "" ] || [ "${{ github.event.inputs.target_db }}" = "ALL" ]; then
+            echo "matrix=$ALL_DBS" >> $GITHUB_OUTPUT
+          else
+            echo "matrix=[\"${{ github.event.inputs.target_db }}\"]" >> $GITHUB_OUTPUT
+          fi
+
+  harvest-individual-pack:
+    needs: prepare-matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        db_id: ${{ fromJson(needs.prepare-matrix.outputs.matrix) }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
 
-      - name: Run Global Fish Master Harvester
-        run: python scripts/build_global_db.py
+      - name: Install Harvester Dependencies
+        run: pip install --quiet requests urllib3
 
-      - name: Commit and Push Harvested Species & SQLite DB
+      - name: Harvest & Package Individual Database (${{ matrix.db_id }})
+        run: python scripts/harvest_individual_db.py --db-id "${{ matrix.db_id }}"
+
+      - name: Upload Individual Pack Artifact (${{ matrix.db_id }})
+        uses: actions/upload-artifact@v4
+        with:
+          name: WTF-Pack-${{ matrix.db_id }}
+          path: data/packs/${{ matrix.db_id }}_*/*
+          retention-days: 90
+
+      - name: Commit & Push Individual Pack With Parallel Rebase Retry
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/
-          git diff --staged --quiet || git commit -m "Auto-harvest batch: global fish SQLite DB, CSV export, and state"
-          git pull --rebase origin main
-          git push
+          for attempt in 1 2 3 4 5 6 7 8; do
+            git pull --rebase origin main || true
+            git add data/packs/${{ matrix.db_id }}_*
+            if git diff --staged --quiet; then
+              echo "No new delta for ${{ matrix.db_id }}"
+              break
+            fi
+            git commit -m "Auto-harvest pack ${{ matrix.db_id }}: standalone .db.gz, .sql.gz & sha256" || true
+            if git push origin HEAD:main; then
+              echo "Pushed ${{ matrix.db_id }} cleanly on attempt $attempt"
+              break
+            fi
+            sleep $((attempt * 4))
+          done
