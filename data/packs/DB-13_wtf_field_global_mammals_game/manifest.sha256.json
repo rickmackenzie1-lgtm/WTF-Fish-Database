@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-13",
+  "slug": "wtf_field_global_mammals_game",
+  "pillar": "FIELD",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Field Mammals, Game Species, Feral Pests & Protected Look-Alikes (+ Juvenile & Adult Offline WebP Thumbnails)",
+  "record_count": 4000,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 4123,
+  "juvenile_larval_and_phase_thumbnails": 129,
+  "built_at_utc": "2026-12-11T20:31:42Z",
+  "artifacts": {
+    "wtf_field_global_mammals_game.db.gz": {
+      "sha256": "21523226884775d84a01e863916f315740afa9bdbd158c8bb7b66b1513440a90",
+      "bytes": 56929480
+    },
+    "wtf_field_global_mammals_game.sql.gz": {
+      "sha256": "cabb819bbee428f680e931e20615c3dc1c6400bdb32db55195b8d149aab9558a",
+      "bytes": 369950
+    },
+    "wtf_field_global_mammals_game.csv": {
+      "sha256": "1297a109a73afbbce4c8049391dfd34bb780b4f49c0e38f88d28984f7f338d14",
+      "bytes": 629395,
+      "rows": 4000
+    }
+  }
+}
