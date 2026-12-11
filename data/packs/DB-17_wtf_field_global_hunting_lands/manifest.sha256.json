@@ -4,19 +4,25 @@
   "pillar": "FIELD",
   "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
   "description": "Planetary Protected Areas, National Parks, Public Reserves & Boundary Geofences across All 36 Global Sectors",
-  "record_count": 2025,
+  "record_count": 4000,
+  "csv_columns": 8,
   "offline_150x150_webp_thumbnails": false,
   "total_stage_thumbnails": 0,
   "juvenile_larval_and_phase_thumbnails": 0,
-  "built_at_utc": "2026-12-11T06:13:00Z",
+  "built_at_utc": "2026-12-11T16:14:00Z",
   "artifacts": {
     "wtf_field_global_hunting_lands.db.gz": {
-      "sha256": "d2bcb2d10e1f71b442db5d1d33555d09a0bfeef058dd9847e50f83a27f5ee089",
-      "bytes": 443703
+      "sha256": "a1a38b0569f8f56e085c612e582f0ef83792976b1542f48829211c73913b1884",
+      "bytes": 776715
     },
     "wtf_field_global_hunting_lands.sql.gz": {
-      "sha256": "ae318f25caed22c41e122399743038fb2cd6d9031bc4bcbe6df0be74be044618",
-      "bytes": 615278
+      "sha256": "0f37f50372360afd1ae786d440ca32321246ccf625127ed76541ad49df092563",
+      "bytes": 1088065
+    },
+    "wtf_field_global_hunting_lands.csv": {
+      "sha256": "5c1380bc598fb232ce034c73280747021a583105edbbb0c290f923eb7bec5516",
+      "bytes": 1101204,
+      "rows": 4000
     }
   }
 }
