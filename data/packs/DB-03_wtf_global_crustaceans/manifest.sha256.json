@@ -1,0 +1,22 @@
+{
+  "db_id": "DB-03",
+  "slug": "wtf_global_crustaceans",
+  "pillar": "WATER",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Global Crabs, Lobsters, Crayfish, Prawns, Shrimp & Krill (+ Adult, Juvenile & Sex-Dimorphic Offline WebP Thumbnails)",
+  "record_count": 4000,
+  "offline_150x150_webp_thumbnails": true,
+  "total_stage_thumbnails": 4150,
+  "juvenile_larval_and_phase_thumbnails": 152,
+  "built_at_utc": "2026-12-11T05:37:34Z",
+  "artifacts": {
+    "wtf_global_crustaceans.db.gz": {
+      "sha256": "4dd48d5b03d9b9dced87ede5871492837349c419b58cf40ef9f2ea3a4efdbf07",
+      "bytes": 58805909
+    },
+    "wtf_global_crustaceans.sql.gz": {
+      "sha256": "6fc14a294f6d2179467dc6609e213b65ab0076e639d2f3a3e6aeecb9e251ee5a",
+      "bytes": 394555
+    }
+  }
+}
