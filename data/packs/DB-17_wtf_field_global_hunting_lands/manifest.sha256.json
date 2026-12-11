@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-17",
+  "slug": "wtf_field_global_hunting_lands",
+  "pillar": "FIELD",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary Protected Areas, National Parks, Public Reserves & Boundary Geofences across All 36 Global Sectors",
+  "record_count": 4000,
+  "csv_columns": 8,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T21:21:15Z",
+  "artifacts": {
+    "wtf_field_global_hunting_lands.db.gz": {
+      "sha256": "1bfbaab7e4dd2d195145d495f372ae704702bf1e20a077795f90f6ce0092168e",
+      "bytes": 169660
+    },
+    "wtf_field_global_hunting_lands.sql.gz": {
+      "sha256": "5f5b2b57dbf42bf4100f63baf00288be3eaa513bd114db3a2f08d0ad8d5802e6",
+      "bytes": 299199
+    },
+    "wtf_field_global_hunting_lands.csv": {
+      "sha256": "6a78f9b69f16c7f4f417bca8b266d5774f42f6531f0707ac9603146af316b2ad",
+      "bytes": 850130,
+      "rows": 4000
+    }
+  }
+}
