@@ -1,0 +1,29 @@
+{
+  "db_id": "DB-27",
+  "slug": "wtf_vault_03_global_romance_1000",
+  "pillar": "VAULT",
+  "schema_version": "3.3",
+  "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+  "description": "Planetary 1,000 Secluded Lookout & Dark-Sky Escape Vault Balanced Equally Across All 36 Global Sectors",
+  "record_count": 1000,
+  "csv_columns": 10,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-11T23:08:30Z",
+  "artifacts": {
+    "wtf_vault_03_global_romance_1000.db.gz": {
+      "sha256": "f037adba7219f93a1d7bbad719467e3f6747e87d03b19fedf3bdb1eb050822ce",
+      "bytes": 65247
+    },
+    "wtf_vault_03_global_romance_1000.sql.gz": {
+      "sha256": "62f95e06642c8d44881871e868e9dda507a85bbc7de283c44a1768f4d144c34b",
+      "bytes": 96693
+    },
+    "wtf_vault_03_global_romance_1000.csv": {
+      "sha256": "1528ded39888c1aa924f6cc9f174102463cd3100d2259ea9b42cca9c0bc3df22",
+      "bytes": 383260,
+      "rows": 1000
+    }
+  }
+}
