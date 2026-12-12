@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-WTF (Water • Track • Field) — 28 Individual Planetary Database Builder (v3.4.2 Verified Real-Data Master)
+WTF (Water • Track • Field) — 28 Individual Planetary Database Builder (v3.4.3 Max-4000 Vaults Master)
 100% Planetary Coverage (-180..+180 lon, -60..+80 lat) — Zero Country or Regional Bias:
 - Unified 10-text-column (+ 2 offline BLOBs) species_master contract across ALL 13 Biological Packs
 - Dynamic multi-taxon quota expansion so DB-08 and DB-14 reach full 4,000 real species
+- Full 4,000-row ceiling unlocked across DB-25, DB-26, DB-27 & DB-28 Curated Discovery Vaults (16,000 total)
 - 150x150 px Offline WebP Thumbnails (thumbnail_blob) + float16 AI Vectors (embedding_blob)
 - Adult + Juvenile + Larva/Nymph + Initial/Terminal Phase Morph Harvester (species_morph_thumbnails)
 - 4-Corner 17x17 Coastal+Rim Tiled Exact-Tag Overpass Harvester (nodes + polygon ways, ZERO fake grid coordinates)
@@ -34,7 +35,7 @@ try:
 except ImportError:
     ort = None
 
-USER_AGENT = "WTF-WhatsThatFish-PlanetaryBuilder/3.4.2 (global-254-jurisdictions-offline)"
+USER_AGENT = "WTF-WhatsThatFish-PlanetaryBuilder/3.4.3 (global-254-jurisdictions-offline)"
 INAT_API = "https://api.inaturalist.org/v1"
 OVERPASS_ENDPOINTS = [
     "https://overpass-api.de/api/interpreter",
@@ -226,24 +227,28 @@ VAULT_OSM_CLAUSES: Dict[str, List[str]] = {
         '["man_made"="mineshaft"]',
         '["man_made"="adit"]',
         '["historic"="quarry"]',
+        '["landuse"="quarry"]["name"]',
     ],
     "WILD_SWIM": [
         '["waterway"="waterfall"]',
         '["natural"="hot_spring"]',
         '["natural"="spring"]["name"]',
         '["leisure"="swimming_area"]',
+        '["natural"="beach"]["name"]',
     ],
     "ROMANCE_STAR": [
         '["tourism"="viewpoint"]["name"]',
         '["natural"="cape"]["name"]',
         '["natural"="arch"]',
         '["natural"="peak"]["name"]',
+        '["natural"="saddle"]["name"]',
     ],
     "4X4_OVERLAND": [
         '["tourism"="wilderness_hut"]',
         '["tourism"="alpine_hut"]',
         '["tourism"="camp_site"]["name"]',
         '["mountain_pass"="yes"]',
+        '["ford"="yes"]',
     ],
 }
 
@@ -270,7 +275,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
     },
     "DB-05": {
         "slug": "wtf_global_cephalopods", "pillar": "WATER", "kind": "inat",
-        "taxon_ids": [47459], "cap": 2000, "morph_budget": 50,
+        "taxon_ids": [47459], "cap": 4000, "morph_budget": 50,
         "desc": "Global Squid, Cuttlefish, Octopuses & Nautiluses (+ Adult & Juvenile Offline WebP Thumbnails)",
     },
     "DB-06": {
@@ -425,23 +430,23 @@ PACK_REGISTRY: Dict[str, Dict] = {
     },
     "DB-25": {
         "slug": "wtf_vault_01_global_gold_1000", "pillar": "VAULT", "kind": "vault",
-        "vault_theme": "GOLD_GEMSTONE", "cap": 1000,
-        "desc": "Planetary 1,000 Gold & Gemstone Prospecting Vault Balanced Equally Across All 36 Global Sectors",
+        "vault_theme": "GOLD_GEMSTONE", "cap": 4000,
+        "desc": "Planetary 4,000 Gold & Gemstone Prospecting Vault Balanced Equally Across All 36 Global Sectors",
     },
     "DB-26": {
         "slug": "wtf_vault_02_global_swim_1000", "pillar": "VAULT", "kind": "vault",
-        "vault_theme": "WILD_SWIM", "cap": 1000,
-        "desc": "Planetary 1,000 Wild Swim, Waterfall & Natural Spring Vault Balanced Equally Across All 36 Global Sectors",
+        "vault_theme": "WILD_SWIM", "cap": 4000,
+        "desc": "Planetary 4,000 Wild Swim, Waterfall & Natural Spring Vault Balanced Equally Across All 36 Global Sectors",
     },
     "DB-27": {
         "slug": "wtf_vault_03_global_romance_1000", "pillar": "VAULT", "kind": "vault",
-        "vault_theme": "ROMANCE_STAR", "cap": 1000,
-        "desc": "Planetary 1,000 Secluded Lookout & Dark-Sky Escape Vault Balanced Equally Across All 36 Global Sectors",
+        "vault_theme": "ROMANCE_STAR", "cap": 4000,
+        "desc": "Planetary 4,000 Secluded Lookout & Dark-Sky Escape Vault Balanced Equally Across All 36 Global Sectors",
     },
     "DB-28": {
         "slug": "wtf_vault_04_global_4x4_camps_1000", "pillar": "VAULT", "kind": "vault",
-        "vault_theme": "4X4_OVERLAND", "cap": 1000,
-        "desc": "Planetary 1,000 Technical 4x4 & Remote Overland Camp Vault Balanced Equally Across All 36 Global Sectors",
+        "vault_theme": "4X4_OVERLAND", "cap": 4000,
+        "desc": "Planetary 4,000 Technical 4x4 & Remote Overland Camp Vault Balanced Equally Across All 36 Global Sectors",
     },
 }
 
@@ -1088,7 +1093,7 @@ def query_overpass_sector(
     include_relations: bool = False,
 ) -> List[Dict]:
     tiles = _sector_tiles(s, w, n, e, max_span=17.0)
-    per_tile = max(60, (limit // len(tiles)) + 40)
+    per_tile = max(80, (limit // len(tiles)) + 50)
     collected: List[Dict] = []
 
     for cs, cw, cn, ce in tiles:
@@ -1261,7 +1266,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
 
     for s_idx, (sector_name, s, w, n, e) in enumerate(PLANETARY_36_SECTORS, start=1):
         sector_code = sector_name.split(" ")[0]
-        elements = query_overpass_sector(osm_clauses, s, w, n, e, 160, include_ways=True)
+        elements = query_overpass_sector(osm_clauses, s, w, n, e, 300, include_ways=True)
         named_pts: List[Tuple[str, str, float, float]] = []
         tagged_pts: List[Tuple[str, str, float, float]] = []
         for el in elements:
@@ -1269,7 +1274,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
             lon = el.get("lon") or (el.get("center") or {}).get("lon")
             if lat is None or lon is None:
                 continue
-            key = (round(float(lat), 3), round(float(lon), 3))
+            key = (round(float(lat), 4), round(float(lon), 4))
             if key in used_coords:
                 continue
             tags = el.get("tags") or {}
@@ -1281,7 +1286,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
             else:
                 tagged_pts.append(pt)
 
-        pts = (named_pts + tagged_pts)[:120]
+        pts = (named_pts + tagged_pts)[:240]
         sector_buckets[sector_name] = pts
         print(f"[{db_id}] {sector_code} ({s_idx}/36) -> {len(pts)} REAL vault sites", flush=True)
 
@@ -1376,7 +1381,7 @@ def sha256_of_file(path: Path) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build 1 of the 28 WTF Planetary Databases (Global v3.4.2)")
+    parser = argparse.ArgumentParser(description="Build 1 of the 28 WTF Planetary Databases (Global v3.4.3)")
     parser.add_argument("--db-id", required=True, help="Pack ID (DB-01 through DB-28)")
     parser.add_argument("--out-root", default="data/packs", help="Root folder for pack outputs")
     args = parser.parse_args()
@@ -1455,7 +1460,7 @@ def main() -> None:
         "db_id": db_id,
         "slug": slug,
         "pillar": cfg["pillar"],
-        "schema_version": "3.4.2",
+        "schema_version": "3.4.3",
         "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
         "description": cfg["desc"],
         "record_count": record_count,
