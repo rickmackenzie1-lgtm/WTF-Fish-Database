@@ -6,13 +6,13 @@ on:
       rebuild_scope:
         description: "Which packs to build?"
         required: true
-        default: "repair_14"
+        default: "single_pack"
         type: choice
         options:
+          - single_pack
           - repair_14
           - repair_13_no_db08
           - all_28
-          - single_pack
       single_db_id:
         description: "If single_pack, enter DB-01 through DB-28"
         required: false
@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
-      fail-fast: false
+      fail-fast: true
       max-parallel: 1
       matrix:
         db_id: ${{ fromJson(needs.select-matrix.outputs.db_list) }}
@@ -69,7 +69,17 @@ jobs:
           pip install requests numpy Pillow onnxruntime
 
       - name: Harvest & Build ${{ matrix.db_id }} (.db.gz + .sql.gz + .csv)
-        run: python scripts/harvest_individual_db.py --db-id "${{ matrix.db_id }}"
+        run: |
+          if [ -f "scripts/harvest_individual_db.py" ]; then
+            SCRIPT_PATH="scripts/harvest_individual_db.py"
+          elif [ -f "scripts/scripts/harvest_individual_db.py" ]; then
+            SCRIPT_PATH="scripts/scripts/harvest_individual_db.py"
+          else
+            echo "[FATAL] harvest_individual_db.py not found in scripts/ or scripts/scripts/"
+            exit 2
+          fi
+          echo "[INFO] Running $SCRIPT_PATH for ${{ matrix.db_id }}"
+          python "$SCRIPT_PATH" --db-id "${{ matrix.db_id }}"
 
       - name: Commit & Push ${{ matrix.db_id }} cleanly
         run: |
@@ -92,7 +102,7 @@ jobs:
 
   finalize-and-bundle-csvs:
     needs: build-packs
-    if: always()
+    if: success()
     runs-on: ubuntu-latest
     steps:
       - name: Checkout latest main with all 28 packs
