@@ -6,11 +6,11 @@ on:
       rebuild_scope:
         description: "Which packs to build?"
         required: true
-        default: "repair_14"
+        default: "repair_13"
         type: choice
         options:
-          - repair_14
-          - repair_13_no_db08
+          - repair_13
+          - repair_12_no_db08
           - all_28
           - single_pack
       single_db_id:
@@ -35,9 +35,9 @@ jobs:
           SINGLE="${{ inputs.single_db_id }}"
           if [ "$SCOPE" = "single_pack" ]; then
             echo "db_list=[\"$SINGLE\"]" >> "$GITHUB_OUTPUT"
-          elif [ "$SCOPE" = "repair_14" ]; then
+          elif [ "$SCOPE" = "repair_13" ]; then
             echo 'db_list=["DB-12","DB-17","DB-18","DB-19","DB-20","DB-21","DB-22","DB-23","DB-25","DB-26","DB-27","DB-28","DB-14","DB-08"]' >> "$GITHUB_OUTPUT"
-          elif [ "$SCOPE" = "repair_13_no_db08" ]; then
+          elif [ "$SCOPE" = "repair_12_no_db08" ]; then
             echo 'db_list=["DB-12","DB-17","DB-18","DB-19","DB-20","DB-21","DB-22","DB-23","DB-25","DB-26","DB-27","DB-28","DB-14"]' >> "$GITHUB_OUTPUT"
           else
             echo 'db_list=["DB-01","DB-02","DB-03","DB-04","DB-05","DB-06","DB-07","DB-08","DB-09","DB-10","DB-11","DB-12","DB-13","DB-14","DB-15","DB-16","DB-17","DB-18","DB-19","DB-20","DB-21","DB-22","DB-23","DB-24","DB-25","DB-26","DB-27","DB-28"]' >> "$GITHUB_OUTPUT"
