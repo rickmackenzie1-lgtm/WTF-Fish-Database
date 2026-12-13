@@ -1020,13 +1020,16 @@ def build_minerals_pack(conn: sqlite3.Connection) -> int:
 
 
 def _fast_sector_windows(s: float, w: float, n: float, e: float) -> List[Tuple[float, float, float, float]]:
-    if (n - s) <= 20.0 and (e - w) <= 24.0:
-        return [(round(s, 3), round(w, 3), round(n, 3), round(e, 3))]
-    lat_span = min(16.0, (n - s))
-    lon_span = min(18.0, (e - w))
-    win_a = (round(s, 3), round(e - lon_span, 3), round(s + lat_span, 3), round(e, 3))
-    win_b = (round(n - lat_span, 3), round(w, 3), round(n, 3), round(w + lon_span, 3))
-    return list(dict.fromkeys([win_a, win_b]))
+    mid_lat = (s + n) / 2.0
+    mid_lon = (w + e) / 2.0
+    lat_span = min(6.0, (n - s))
+    lon_span = min(6.0, (e - w))
+    return [(
+        round(mid_lat - lat_span / 2.0, 3),
+        round(mid_lon - lon_span / 2.0, 3),
+        round(mid_lat + lat_span / 2.0, 3),
+        round(mid_lon + lon_span / 2.0, 3),
+    )]
 
 
 def _resolve_osm_category_and_name(tags: Dict, sector_code: str, lat: float, lon: float) -> Tuple[str, str, bool]:
@@ -1063,7 +1066,6 @@ def _resolve_osm_category_and_name(tags: Dict, sector_code: str, lat: float, lon
     clean_label = f"{prefix}{cat.replace('_', ' ').title()}{ele} ({sector_code} {round(lat, 3)}, {round(lon, 3)})"
     return cat, clean_label, False
 
-
 def query_overpass_sector(
     db_id: str,
     s_idx: int,
@@ -1073,46 +1075,42 @@ def query_overpass_sector(
     n: float,
     e: float,
     limit: int,
-    include_ways: bool = True,
+    include_ways: bool = False,
 ) -> List[Dict]:
     windows = _fast_sector_windows(s, w, n, e)
-    per_win = max(100, (limit // len(windows)) + 40)
+    per_win = max(80, (limit // len(windows)) + 20)
     collected: List[Dict] = []
     offset = (sum(ord(c) for c in db_id) + s_idx) % len(OVERPASS_ENDPOINTS)
     rotated = OVERPASS_ENDPOINTS[offset:] + OVERPASS_ENDPOINTS[:offset]
 
     for cs, cw, cn, ce in windows:
         bbox = f"({cs},{cw},{cn},{ce})"
-        statements = []
-        for clause in osm_clauses:
-            statements.append(f"node{clause}{bbox};")
-            if include_ways:
-                statements.append(f"way{clause}{bbox};")
-        ql = f"[out:json][timeout:18];({''.join(statements)});out qt center {per_win};"
+        statements = [f"node{clause}{bbox};" for clause in osm_clauses]
+        ql = f"[out:json][timeout:15];({''.join(statements)});out qt {per_win};"
 
-        ordered_eps = sorted(rotated, key=lambda ep: _MIRROR_PENALTIES.get(ep, 0))[:3]
+        ordered_eps = sorted(rotated, key=lambda ep: _MIRROR_PENALTIES.get(ep, 0))[:2]
         for attempt, ep in enumerate(ordered_eps):
             try:
                 r = requests.post(
                     ep,
                     data={"data": ql},
                     headers={"User-Agent": USER_AGENT},
-                    timeout=22,
+                    timeout=18,
                 )
                 if r.status_code == 200:
                     elems = r.json().get("elements", [])
                     _MIRROR_PENALTIES[ep] = max(0, _MIRROR_PENALTIES.get(ep, 0) - 1)
                     collected.extend(elems)
-                    time.sleep(0.45)
+                    time.sleep(0.35)
                     break
+                print(f"[{db_id}] Mirror {ep.split('/')[2]} HTTP {r.status_code}", flush=True)
                 _MIRROR_PENALTIES[ep] = _MIRROR_PENALTIES.get(ep, 0) + 2
-                time.sleep(1.2 + attempt)
-            except Exception:
+                time.sleep(1.0 + attempt)
+            except Exception as exc:
+                print(f"[{db_id}] Mirror {ep.split('/')[2]} err: {type(exc).__name__}", flush=True)
                 _MIRROR_PENALTIES[ep] = _MIRROR_PENALTIES.get(ep, 0) + 3
                 time.sleep(1.0 + attempt)
-                continue
     return collected
-
 
 def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
     time.sleep((sum(ord(c) for c in db_id) % 6) * 0.5)
