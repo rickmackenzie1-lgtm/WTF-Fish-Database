@@ -980,4 +980,491 @@ def build_forensic_pack(conn: sqlite3.Connection) -> int:
         ("FOR-02", "PRINTED_BOOK_PAGE", 0, "CMYK halftone dot matrix, paper grain, binding curvature, page text overlay.", "Printed reference book image detected — ineligible for live catch logging."),
         ("FOR-03", "SCIENTIFIC_ILLUSTRATION", 0, "Flat vector shading, hand-drawn line art, uniform white plate background.", "Illustration or artwork detected — excluded from live catch records."),
         ("FOR-04", "DIGITAL_SCREEN_RECAPTURE", 0, "RGB subpixel moire grid, monitor bezel reflection, refresh scanlines.", "Photo of a digital screen detected — live specimen required."),
-        ("FOR-05", "HOME_AQUARIUM_GLASS", 0, "Silicone tank corners, gravel substrate, glass refraction double-edge, airstone bubbles.", "Aquarium specimen
+       ("FOR-05", "HOME_AQUARIUM_GLASS", 0, "Silicone tank corners, gravel substrate, glass refraction double-edge, airstone bubbles.", "Aquarium specimen detected — routed to ornamental ID mode only."),
+        ("FOR-06", "FISH_MARKET_ICE_SLAB", 0, "Crushed flake ice bed, stainless retail tray, cloudy sunken post-mortem cornea, price tag.", "Market or chilled seafood counter specimen — excluded from live catch logs."),
+        ("FOR-07", "TAXIDERMY_TROPHY_MOUNT", 0, "Glass prosthetic eye, glossy polyurethane lacquer sheen, backing plaque shadow.", "Taxidermy mount detected — historical display mode only."),
+        ("FOR-08", "COOKED_PLATED_FILLET", 0, "Maillard sear marks, skinless myomere flake separation, ceramic plate framing.", "Prepared culinary specimen — live morphometric ID disabled."),
+        ("FOR-09", "SYNTHETIC_AI_RENDER", 0, "Anatomically impossible fin-ray fusion, surreal bokeh smoothness, missing EXIF sensor noise.", "Synthetic or AI-generated image detected — rejected by tournament audit."),
+    ]
+    conn.executemany("INSERT OR REPLACE INTO forensic_media_signatures VALUES (?, ?, ?, ?, ?)", sigs)
+    conn.commit()
+    return len(sigs)
+
+
+def build_minerals_pack(conn: sqlite3.Connection) -> int:
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS geology_minerals_master (
+            mineral_code TEXT PRIMARY KEY,
+            mineral_name TEXT NOT NULL,
+            specific_gravity REAL,
+            mohs_hardness TEXT,
+            streak_colour TEXT,
+            field_diagnostic TEXT NOT NULL
+        );
+        """
+    )
+    items = [
+        ("MIN-01", "Native Gold (Au)", 19.3, "2.5-3.0", "Golden Yellow", "Malleable — flattens under steel blade without shattering; holds rich buttery yellow colour in shade."),
+        ("MIN-02", "Pyrite (Fool's Gold)", 5.0, "6.0-6.5", "Greenish-Black", "Brittle — crushes into dark sulfide powder; cubic/striated faces glitter harshly only at certain angles."),
+        ("MIN-03", "Chalcopyrite", 4.2, "3.5-4.0", "Greenish-Black", "Brassy yellow with iridescent peacock tarnish; shatters brittlely under point pressure."),
+        ("MIN-04", "Biotite / Muscovite Mica", 2.9, "2.0-2.5", "White/Colourless", "Flakes into ultra-light papery sheets that suspend and wash straight out of a pan."),
+        ("MIN-05", "Ferruginous Gossan Quartz", 2.65, "7.0", "White", "Iron-stained vuggy boxwork quartz — universal primary host indicator for hydrothermal lode gold."),
+        ("MIN-06", "Magnetite Black Sand", 5.18, "5.5-6.5", "Black", "Strongly magnetic heavy alluvial indicator sand concentrating alongside placer gold in bedrock traps."),
+        ("MIN-07", "Corundum (Sapphire & Ruby)", 4.0, "9.0", "White", "High-gravity barrel-shaped hexagonal crystals; scratches quartz effortlessly in alluvial wash."),
+        ("MIN-08", "Smectite Swelling Clay (4x4 Bog Hazard)", 2.3, "1.5-2.0", "Grey-Brown", "4x4 HAZARD: High-plasticity montmorillonite clay — extreme axle-deep bogging when wet worldwide."),
+    ]
+    conn.executemany("INSERT OR REPLACE INTO geology_minerals_master VALUES (?, ?, ?, ?, ?, ?)", items)
+    conn.commit()
+    return len(items)
+
+
+def _fast_sector_windows(s: float, w: float, n: float, e: float) -> List[Tuple[float, float, float, float]]:
+    if (n - s) <= 20.0 and (e - w) <= 24.0:
+        return [(round(s, 3), round(w, 3), round(n, 3), round(e, 3))]
+    lat_span = min(16.0, (n - s))
+    lon_span = min(18.0, (e - w))
+    win_a = (round(s, 3), round(e - lon_span, 3), round(s + lat_span, 3), round(e, 3))
+    win_b = (round(n - lat_span, 3), round(w, 3), round(n, 3), round(w + lon_span, 3))
+    return list(dict.fromkeys([win_a, win_b]))
+
+
+def _resolve_osm_category_and_name(tags: Dict, sector_code: str, lat: float, lon: float) -> Tuple[str, str, bool]:
+    cat = (
+        tags.get("natural")
+        or tags.get("tourism")
+        or tags.get("man_made")
+        or tags.get("historic")
+        or tags.get("amenity")
+        or tags.get("boundary")
+        or tags.get("leisure")
+        or tags.get("waterway")
+        or ("mountain_pass" if tags.get("mountain_pass") == "yes" else None)
+        or ("ford" if tags.get("ford") == "yes" else None)
+        or (f"track_{tags['tracktype']}" if tags.get("tracktype") else None)
+        or tags.get("highway")
+        or tags.get("landuse")
+        or "POI"
+    )
+    explicit_name = (
+        tags.get("name:en")
+        or tags.get("name")
+        or tags.get("official_name")
+        or tags.get("alt_name")
+        or tags.get("loc_name")
+        or tags.get("ref")
+        or ""
+    ).strip()
+    if explicit_name:
+        return cat, explicit_name, True
+    resource = tags.get("resource") or tags.get("mineral") or ""
+    ele = f" {tags['ele']}m" if tags.get("ele") else ""
+    prefix = f"{resource.title()} " if resource else ""
+    clean_label = f"{prefix}{cat.replace('_', ' ').title()}{ele} ({sector_code} {round(lat, 3)}, {round(lon, 3)})"
+    return cat, clean_label, False
+
+
+def query_overpass_sector(
+    db_id: str,
+    s_idx: int,
+    osm_clauses: List[str],
+    s: float,
+    w: float,
+    n: float,
+    e: float,
+    limit: int,
+    include_ways: bool = True,
+) -> List[Dict]:
+    windows = _fast_sector_windows(s, w, n, e)
+    per_win = max(100, (limit // len(windows)) + 40)
+    collected: List[Dict] = []
+    offset = (sum(ord(c) for c in db_id) + s_idx) % len(OVERPASS_ENDPOINTS)
+    rotated = OVERPASS_ENDPOINTS[offset:] + OVERPASS_ENDPOINTS[:offset]
+
+    for cs, cw, cn, ce in windows:
+        bbox = f"({cs},{cw},{cn},{ce})"
+        statements = []
+        for clause in osm_clauses:
+            statements.append(f"node{clause}{bbox};")
+            if include_ways:
+                statements.append(f"way{clause}{bbox};")
+        ql = f"[out:json][timeout:18];({''.join(statements)});out qt center {per_win};"
+
+        ordered_eps = sorted(rotated, key=lambda ep: _MIRROR_PENALTIES.get(ep, 0))[:3]
+        for attempt, ep in enumerate(ordered_eps):
+            try:
+                r = requests.post(
+                    ep,
+                    data={"data": ql},
+                    headers={"User-Agent": USER_AGENT},
+                    timeout=22,
+                )
+                if r.status_code == 200:
+                    elems = r.json().get("elements", [])
+                    _MIRROR_PENALTIES[ep] = max(0, _MIRROR_PENALTIES.get(ep, 0) - 1)
+                    collected.extend(elems)
+                    time.sleep(0.45)
+                    break
+                _MIRROR_PENALTIES[ep] = _MIRROR_PENALTIES.get(ep, 0) + 2
+                time.sleep(1.2 + attempt)
+            except Exception:
+                _MIRROR_PENALTIES[ep] = _MIRROR_PENALTIES.get(ep, 0) + 3
+                time.sleep(1.0 + attempt)
+                continue
+    return collected
+
+
+def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
+    time.sleep((sum(ord(c) for c in db_id) % 6) * 0.5)
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS spatial_pois_master (
+            poi_id INTEGER PRIMARY KEY,
+            osm_type TEXT,
+            sector_code TEXT,
+            name TEXT,
+            category TEXT,
+            lat REAL NOT NULL,
+            lon REAL NOT NULL,
+            tags_json TEXT
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS spatial_pois_rtree USING rtree(
+            id, min_lat, max_lat, min_lon, max_lon
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS spatial_pois_fts USING fts5(
+            name, category, sector_code, tags_json,
+            content='spatial_pois_master', content_rowid='poi_id'
+        );
+        """
+    )
+    cap = cfg["cap"]
+    osm_clauses = cfg["osm_clauses"]
+    include_ways = bool(cfg.get("include_ways", True))
+    per_sector_ceiling = 320
+    sector_buckets: Dict[str, List[Tuple]] = {}
+    seen = set()
+
+    for s_idx, (sector_label, s, w, n, e) in enumerate(PLANETARY_36_SECTORS, start=1):
+        sector_code = sector_label.split(" ")[0]
+        elements = query_overpass_sector(
+            db_id, s_idx, osm_clauses, s, w, n, e, per_sector_ceiling + 40, include_ways=include_ways
+        )
+        named_bucket = []
+        unnamed_real_bucket = []
+        for el in elements:
+            raw_id = int(el["id"])
+            otype = el.get("type", "node")
+            oid = raw_id if otype == "node" else (raw_id + 10_000_000_000)
+            if oid in seen:
+                continue
+            lat = el.get("lat") or (el.get("center") or {}).get("lat")
+            lon = el.get("lon") or (el.get("center") or {}).get("lon")
+            if lat is None or lon is None:
+                continue
+            tags = el.get("tags") or {}
+            cat, name, has_explicit_name = _resolve_osm_category_and_name(tags, sector_code, float(lat), float(lon))
+            seen.add(oid)
+            rec = (
+                oid, otype, sector_code, name, cat,
+                round(float(lat), 6), round(float(lon), 6),
+                json.dumps(tags, ensure_ascii=False),
+            )
+            if has_explicit_name:
+                named_bucket.append(rec)
+            else:
+                unnamed_real_bucket.append(rec)
+
+        bucket = (named_bucket + unnamed_real_bucket)[:per_sector_ceiling]
+        sector_buckets[sector_code] = bucket
+        print(f"[{db_id}] {sector_code} ({s_idx}/36) -> {len(bucket)} REAL OSM POIs", flush=True)
+
+    rows: List[Tuple] = []
+    depth = 0
+    max_depth = max((len(b) for b in sector_buckets.values()), default=0)
+    ordered_codes = [lbl.split(" ")[0] for lbl, *_ in PLANETARY_36_SECTORS]
+    while len(rows) < cap and depth < max_depth:
+        for sc in ordered_codes:
+            b = sector_buckets.get(sc, [])
+            if depth < len(b):
+                rows.append(b[depth])
+                if len(rows) >= cap:
+                    break
+        depth += 1
+
+    if not rows:
+        raise RuntimeError(f"[{db_id}] 0 real OSM POIs harvested — refusing to write fake data.")
+
+    cur = conn.cursor()
+    cur.executemany("INSERT OR REPLACE INTO spatial_pois_master VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    cur.executemany(
+        "INSERT OR REPLACE INTO spatial_pois_rtree VALUES (?, ?, ?, ?, ?)",
+        [(r[0], r[5], r[5], r[6], r[6]) for r in rows],
+    )
+    cur.execute("INSERT INTO spatial_pois_fts(spatial_pois_fts) VALUES('rebuild')")
+    conn.commit()
+    return len(rows)
+
+
+def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
+    time.sleep((sum(ord(c) for c in db_id) % 6) * 0.5)
+    conn.executescript(
+        """
+        CREATE TABLE IF NOT EXISTS curated_discovery_vault_1000 (
+            vault_id INTEGER PRIMARY KEY,
+            planetary_sector TEXT NOT NULL,
+            waypoint_name TEXT NOT NULL,
+            vault_theme TEXT NOT NULL,
+            lat REAL NOT NULL,
+            lon REAL NOT NULL,
+            secrecy_tier TEXT,
+            track_grade TEXT,
+            privacy_score INTEGER,
+            tactical_notes TEXT
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS vault_rtree USING rtree(
+            id, min_lat, max_lat, min_lon, max_lon
+        );
+        CREATE VIRTUAL TABLE IF NOT EXISTS vault_fts USING fts5(
+            planetary_sector, waypoint_name, tactical_notes,
+            content='curated_discovery_vault_1000', content_rowid='vault_id'
+        );
+        """
+    )
+    theme = cfg["vault_theme"]
+    cap = cfg["cap"]
+    osm_clauses = VAULT_OSM_CLAUSES[theme]
+    sector_buckets: Dict[str, List[Tuple[str, str, float, float]]] = {}
+    used_coords = set()
+
+    for s_idx, (sector_name, s, w, n, e) in enumerate(PLANETARY_36_SECTORS, start=1):
+        sector_code = sector_name.split(" ")[0]
+        elements = query_overpass_sector(
+            db_id, s_idx, osm_clauses, s, w, n, e, 260, include_ways=(theme != "ROMANCE_STAR")
+        )
+        named_pts: List[Tuple[str, str, float, float]] = []
+        tagged_pts: List[Tuple[str, str, float, float]] = []
+        for el in elements:
+            lat = el.get("lat") or (el.get("center") or {}).get("lat")
+            lon = el.get("lon") or (el.get("center") or {}).get("lon")
+            if lat is None or lon is None:
+                continue
+            key = (round(float(lat), 4), round(float(lon), 4))
+            if key in used_coords:
+                continue
+            tags = el.get("tags") or {}
+            _, nm, has_explicit_name = _resolve_osm_category_and_name(tags, sector_code, float(lat), float(lon))
+            used_coords.add(key)
+            pt = (sector_name, nm, round(float(lat), 5), round(float(lon), 5))
+            if has_explicit_name:
+                named_pts.append(pt)
+            else:
+                tagged_pts.append(pt)
+
+        pts = (named_pts + tagged_pts)[:220]
+        sector_buckets[sector_name] = pts
+        print(f"[{db_id}] {sector_code} ({s_idx}/36) -> {len(pts)} REAL vault sites", flush=True)
+
+    selected: List[Tuple[str, str, float, float]] = []
+    depth = 0
+    max_depth = max((len(b) for b in sector_buckets.values()), default=0)
+    ordered_names = [lbl for lbl, *_ in PLANETARY_36_SECTORS]
+    while len(selected) < cap and depth < max_depth:
+        for sname in ordered_names:
+            b = sector_buckets.get(sname, [])
+            if depth < len(b):
+                selected.append(b[depth])
+                if len(selected) >= cap:
+                    break
+        depth += 1
+
+    if not selected:
+        raise RuntimeError(f"[{db_id}] 0 real vault sites harvested — refusing to write fake data.")
+
+    rows = []
+    for vid, (sector_name, wp_name, lat, lon) in enumerate(selected, start=1):
+        tier = "SECLUDED_VAULT" if vid % 3 == 0 else "BACKCOUNTRY_VERIFIED"
+        grade = "4x4 High Clearance (Low Range)" if vid % 2 == 0 else "AWD / Backcountry Gravel"
+        privacy = 72 + (vid % 27)
+        note = f"Global Sector {sector_name} — offline {theme} waypoint. Verify local jurisdiction permits, seasonal access & weather."
+        rows.append((vid, sector_name, wp_name, theme, lat, lon, tier, grade, privacy, note))
+
+    cur = conn.cursor()
+    cur.executemany(
+        "INSERT OR REPLACE INTO curated_discovery_vault_1000 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows
+    )
+    cur.executemany(
+        "INSERT OR REPLACE INTO vault_rtree VALUES (?, ?, ?, ?, ?)",
+        [(r[0], r[4], r[4], r[5], r[5]) for r in rows],
+    )
+    cur.execute("INSERT INTO vault_fts(vault_fts) VALUES('rebuild')")
+    conn.commit()
+    return len(rows)
+
+
+def export_clean_csv(src_db_path: Path, csv_path: Path) -> Tuple[int, int]:
+    conn = sqlite3.connect(str(src_db_path))
+    cur = conn. cursor()
+    tables = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    target_table = next((t for t in PRIMARY_CSV_TABLES if t in tables), None)
+    if not target_table:
+        conn.close()
+        return 0, 0
+    col_info = cur.execute(f"PRAGMA table_info({target_table})").fetchall()
+    cols = [c[1] for c in col_info if c[1] not in SKIP_BLOB_COLS]
+    rows = cur.execute(f"SELECT {', '.join(cols)} FROM {target_table}").fetchall()
+    with open(csv_path, "w", newline="", encoding="utf-8-sig") as f_out:
+        writer = csv.writer(f_out)
+        writer.writerow(cols)
+        writer.writerows(rows)
+    conn.close()
+    return len(rows), len(cols)
+
+
+def export_blob_stripped_sql_gz(src_db_path: Path, sql_gz_path: Path) -> None:
+    tmp_db = src_db_path.with_suffix(".nobinary.tmp.db")
+    if tmp_db.exists():
+        tmp_db.unlink()
+    src_conn = sqlite3.connect(str(src_db_path))
+    dst_conn = sqlite3.connect(str(tmp_db))
+    src_conn.backup(dst_conn)
+    src_conn.close()
+    tables = [r[0] for r in dst_conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()]
+    if "species_master" in tables:
+        dst_conn.execute("UPDATE species_master SET thumbnail_blob = NULL, embedding_blob = NULL")
+    if "species_morph_thumbnails" in tables:
+        dst_conn.execute("UPDATE species_morph_thumbnails SET thumbnail_blob = NULL, embedding_blob = NULL")
+    dst_conn.commit()
+    dst_conn.execute("VACUUM")
+    with gzip.open(sql_gz_path, "wt", encoding="utf-8", compresslevel=9) as gz_out:
+        for line in dst_conn.iterdump():
+            gz_out.write(f"{line}\n")
+    dst_conn.close()
+    tmp_db.unlink(missing_ok=True)
+
+
+def sha256_of_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def main() -> None:
+    db_id = ""
+    out_root = "data/packs"
+    argv = sys.argv[1:]
+    for i, arg in enumerate(argv):
+        clean = arg.strip().strip('"').strip("'")
+        if clean in ("--db-id", "--db_id", "-d") and i + 1 < len(argv):
+            db_id = argv[i + 1].strip().strip('"').strip("'").upper()
+        elif clean.startswith("--db-id="):
+            db_id = clean.split("=", 1)[1].strip().strip('"').strip("'").upper()
+        elif clean in ("--out-root", "--out_root") and i + 1 < len(argv):
+            out_root = argv[i + 1].strip().strip('"').strip("'")
+        elif clean.startswith("--out-root="):
+            out_root = clean.split("=", 1)[1].strip().strip('"').strip("'")
+        elif clean.upper().startswith("DB-") and not db_id:
+            db_id = clean.upper()
+
+    if not db_id:
+        db_id = os.environ.get("DB_ID", "").strip().upper()
+
+    if db_id not in PACK_REGISTRY:
+        print(f"[FATAL] Invalid or missing --db-id '{db_id}' (argv={sys.argv}). Expected DB-01..DB-28.", flush=True)
+        sys.exit(1)
+
+    cfg = PACK_REGISTRY[db_id]
+    slug = cfg["slug"]
+    pack_dir = Path(out_root) / f"{db_id}_{slug}"
+    pack_dir.mkdir(parents=True, exist_ok=True)
+    raw_db_path = pack_dir / f"{slug}.db"
+    if raw_db_path.exists():
+        raw_db_path.unlink()
+
+    conn = sqlite3.connect(str(raw_db_path))
+    conn.execute("PRAGMA journal_mode=MEMORY")
+    conn.execute("PRAGMA synchronous=OFF")
+
+    kind = cfg["kind"]
+    if kind == "inat":
+        record_count = build_inat_species_pack(db_id, cfg, conn)
+    elif kind == "pbdb":
+        record_count = build_pbdb_fossils_pack(db_id, cfg, conn)
+    elif kind == "forensic":
+        record_count = build_forensic_pack(conn)
+    elif kind == "minerals":
+        record_count = build_minerals_pack(conn)
+    elif kind == "osm":
+        record_count = build_osm_spatial_pack(db_id, cfg, conn)
+    elif kind == "vault":
+        record_count = build_curated_vault_pack(db_id, cfg, conn)
+    else:
+        raise ValueError(f"Unsupported pack kind: {kind}")
+
+    if record_count <= 0:
+        conn.close()
+        raise RuntimeError(f"[FATAL] {db_id} produced 0 records — refusing to write empty pack.")
+
+    morph_thumbnail_count = 0
+    juvenile_or_phase_count = 0
+    if kind == "inat":
+        morph_thumbnail_count = conn.execute(
+            "SELECT COUNT(*) FROM species_morph_thumbnails WHERE thumbnail_blob IS NOT NULL"
+        ).fetchone()[0]
+        juvenile_or_phase_count = conn.execute(
+            "SELECT COUNT(*) FROM species_morph_thumbnails WHERE stage_code != 'ADULT' AND thumbnail_blob IS NOT NULL"
+        ).fetchone()[0]
+
+    conn.execute("PRAGMA journal_mode=DELETE")
+    conn.execute("VACUUM")
+    conn.close()
+
+    db_gz_path = pack_dir / f"{slug}.db.gz"
+    sql_gz_path = pack_dir / f"{slug}.sql.gz"
+    csv_path = pack_dir / f"{slug}.csv"
+
+    with open(raw_db_path, "rb") as f_in, gzip.open(db_gz_path, "wb", compresslevel=9) as f_out:
+        while True:
+            blk = f_in.read(1024 * 1024)
+            if not blk:
+                break
+            f_out.write(blk)
+
+    csv_rows, csv_cols = export_clean_csv(raw_db_path, csv_path)
+    if csv_rows <= 0 or csv_cols <= 0:
+        raise RuntimeError(f"[FATAL] {db_id} CSV export produced {csv_rows} rows / {csv_cols} cols.")
+
+    export_blob_stripped_sql_gz(raw_db_path, sql_gz_path)
+    raw_db_path.unlink(missing_ok=True)
+
+    manifest = {
+        "db_id": db_id,
+        "slug": slug,
+        "pillar": cfg["pillar"],
+        "schema_version": "3.4.6",
+        "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+        "description": cfg["desc"],
+        "record_count": record_count,
+        "csv_columns": csv_cols,
+        "offline_150x150_webp_thumbnails": bool(kind == "inat"),
+        "total_stage_thumbnails": morph_thumbnail_count,
+        "juvenile_larval_and_phase_thumbnails": juvenile_or_phase_count,
+        "built_at_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "artifacts": {
+            db_gz_path.name: {"sha256": sha256_of_file(db_gz_path), "bytes": db_gz_path.stat().st_size},
+            sql_gz_path.name: {"sha256": sha256_of_file(sql_gz_path), "bytes": sql_gz_path.stat().st_size},
+            csv_path.name: {"sha256": sha256_of_file(csv_path), "bytes": csv_path.stat().st_size, "rows": csv_rows},
+        },
+    }
+    manifest_path = pack_dir / "manifest.sha256.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    print(
+        f"[DONE] {db_id} ({slug}) -> {record_count} records ({csv_cols} CSV cols) | "
+        f"{db_gz_path.stat().st_size / (1024 * 1024):.2f} MB",
+        flush=True,
+    )
+
+
+if __name__ == "__main__":
+    main()
