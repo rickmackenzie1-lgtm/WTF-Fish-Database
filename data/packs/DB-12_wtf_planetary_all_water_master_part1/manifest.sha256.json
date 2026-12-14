@@ -1,0 +1,30 @@
+{
+  "db_id": "DB-12",
+  "slug": "wtf_planetary_all_water_master_part1",
+  "batch_mode": "part1",
+  "pillar": "WATER",
+  "schema_version": "3.6.0",
+  "planetary_coverage": "GLOBAL_GEOFABRIK_EXTRACTS_254_JURISDICTIONS",
+  "description": "Planetary All-Water Master across Global Sectors (Lakes, Rivers, Reefs, Bays, Marinas, Slipways & Beaches)",
+  "record_count": 3273,
+  "csv_columns": 8,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-14T02:42:33Z",
+  "artifacts": {
+    "wtf_planetary_all_water_master_part1.db.gz": {
+      "sha256": "d25b843e9c7aeef3cb377506defc7111ef3acd451ee6daf17651eb74b87d3091",
+      "bytes": 407480
+    },
+    "wtf_planetary_all_water_master_part1.sql.gz": {
+      "sha256": "8a7d11483304e6a2fafb8efb48e55062e5335e9693a84c503f33123271185682",
+      "bytes": 576171
+    },
+    "wtf_planetary_all_water_master_part1.csv": {
+      "sha256": "fe4d0243a2989abc7a0aba4d95aea71faeb30a573019547e224e8b4ee6b463b0",
+      "bytes": 573038,
+      "rows": 3273
+    }
+  }
+}
