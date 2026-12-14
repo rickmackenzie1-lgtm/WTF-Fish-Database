@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   clean-packs:
-    if: ${{ github.event.inputs.clean_all == 'true' }}
+    if: ${{ inputs.clean_all }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -71,6 +71,7 @@ jobs:
 
   build-packs:
     needs: select-matrix
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     strategy:
