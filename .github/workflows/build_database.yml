@@ -85,7 +85,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 2
       matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
     steps:
       - name: Checkout repository
