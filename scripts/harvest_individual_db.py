@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.8.1
+WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.8.2
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
 across all 28 Water, Track, Field, Biological, and Curated Discovery Vault packs.
 
-v3.8.1 Upgrades:
+v3.8.2 Upgrades:
+  - Live Geofabrik download progress & exact HTTP status code error logging
+  - Faster stall recovery (--speed-time 30, --max-time 240, 3 clean Python retries)
   - Continental shard filtering (--region OC-AS | NA | SA-AF | EU-UK | GLOBAL)
   - Hard Private-Property & Rural Farm-Dam Exclusion Filter (--exclude-private)
-    to eliminate trespass liability across DB-12, DB-17, DB-18..DB-28
   - Commercial / Paid-Access Exception: keeps paid public venues (fee=yes,
     access=customers/permissive) such as caravan parks, marinas, and paid 4x4 parks
   - 8 compact 4-sector micro-batches (batch_1 .. batch_8) + unlimited auto-drain passes
-  - Stall-resistant curl .osm.pbf downloads + disk-backed sparse_file_array index
   - Deterministic Vault IDs from OSM IDs so on-device chunk merges never collide
 """
 
@@ -44,8 +44,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.8.1"
-USER_AGENT = "WTF-Planetary-Harvester/3.8.1 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.8.2"
+USER_AGENT = "WTF-Planetary-Harvester/3.8.2 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -528,7 +528,7 @@ def _select_extracts_and_skip(
 
 
 # ---------------------------------------------------------------------------
-# GEOFABRIK PBF STREAMER (NODES + WAYS + PRIVATE FILTER + CURL RESILIENCE)
+# GEOFABRIK PBF STREAMER (NODES + WAYS + PRIVATE FILTER + LIVE CURL LOGGING)
 # ---------------------------------------------------------------------------
 
 def query_geofabrik_extract(
@@ -613,23 +613,27 @@ def query_geofabrik_extract(
 
     try:
         downloaded = False
-        for attempt in range(1, 5):
+        for attempt in range(1, 4):
+            print(f"[{db_id}] Downloading {sector_code} (attempt {attempt}/3)...", flush=True)
             cmd = [
                 "curl", "-fL", "-sS",
-                "--connect-timeout", "25",
-                "--speed-time", "90",
+                "-w", "HTTP_CODE:%{http_code}",
+                "--connect-timeout", "15",
+                "--speed-time", "30",
                 "--speed-limit", "10240",
-                "--retry", "3",
-                "--retry-delay", "8",
+                "--max-time", "240",
                 "-A", USER_AGENT,
                 "-o", str(tmp_pbf),
                 pbf_url,
             ]
             res = subprocess.run(cmd, capture_output=True, text=True)
             if res.returncode == 0 and tmp_pbf.exists() and tmp_pbf.stat().st_size >= 10_000:
+                size_mb = tmp_pbf.stat().st_size / (1024 * 1024)
+                print(f"[{db_id}] Downloaded {sector_code} ({size_mb:.1f} MB). Parsing...", flush=True)
                 downloaded = True
                 break
-            print(f"[{db_id}] Geofabrik {sector_code} curl retry {attempt}/4...", flush=True)
+            err_msg = (res.stderr or res.stdout or "").strip()
+            print(f"[{db_id}] Geofabrik {sector_code} failed (rc={res.returncode}): {err_msg}", flush=True)
             time.sleep(5.0 * attempt)
 
         if not downloaded:
@@ -1172,7 +1176,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
         with open(csv_path, "w", newline="", encoding="utf-8") as f_csv:
             writer = csv.writer(f_csv)
             writer.writerow(["species_id", "pillar", "scientific_name", "common_name", "habitat", "observations_count", "photo_url"])
-            for r in selected if False else species_rows:
+            for r in species_rows:
                 cur.execute(
                     """
                     INSERT INTO species_master
@@ -1204,7 +1208,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.8.1")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.8.2")
     parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-18)")
     parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
     parser.add_argument("--exclude-private", action="store_true", help="Purge all private-property, farm-dam & restricted-access POIs (keeps paid public venues)")
