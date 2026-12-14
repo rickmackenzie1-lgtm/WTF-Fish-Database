@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-WTF (Water • Track • Field) — 28 Individual Planetary Database Builder (v3.5.0 Geofabrik + Actions Master)
+WTF (Water • Track • Field) — 28 Individual Planetary Database Builder (v3.6.0 Global Part 1/2 + Residual Master)
 100% Planetary Coverage (-180..+180 lon, -60..+80 lat) — Zero Overpass IP Blocks:
 - Unified 10-text-column (+ 2 offline BLOBs) species_master contract across ALL 13 Biological Packs
 - Dynamic multi-taxon quota expansion so DB-08 and DB-14 reach full 4,000 real species
-- Full 4,000-row ceiling unlocked across DB-25, DB-26, DB-27 & DB-28 Curated Discovery Vaults (16,000 total)
+- Global Part 1 (Americas/Europe) + Part 2 (Africa/ME/Asia/AU/NZ) split for 8,000 primary POIs per pack
+- Dedicated Residual Pass (residual_part1 / residual_part2) skipping Pass 1 POIs for zero-duplicate search indexing
 - 150x150 px Offline WebP Thumbnails (thumbnail_blob) + float16 AI Vectors (embedding_blob)
 - Adult + Juvenile + Larva/Nymph + Initial/Terminal Phase Morph Harvester (species_morph_thumbnails)
 - Static Geofabrik .osm.pbf + pyosmium Harvester (100% GitHub Actions & Windows compatible, zero Overpass)
@@ -42,7 +43,7 @@ try:
 except ImportError:
     osmium = None
 
-USER_AGENT = "WTF-WhatsThatFish-PlanetaryBuilder/3.5.0 (global-254-jurisdictions-offline)"
+USER_AGENT = "WTF-WhatsThatFish-PlanetaryBuilder/3.6.0 (global-254-jurisdictions-offline)"
 INAT_API = "https://api.inaturalist.org/v1"
 PBDB_API = "https://paleobiodb.org/data1.2/taxa/list.json"
 
@@ -223,8 +224,8 @@ SECTOR_LABEL_BY_CODE: Dict[str, str] = {
     lbl.split(" ")[0]: lbl for lbl, *_ in PLANETARY_36_SECTORS
 }
 
-# Compact, fast-streaming static Geofabrik .osm.pbf extracts spanning all global regions.
-# Zero Overpass API calls -> never IP-blocked on GitHub Actions.
+# 32 Compact static Geofabrik .osm.pbf extracts spanning all continents.
+# Part 1 = indices 0..15 (Americas & Europe) | Part 2 = indices 16..31 (Africa, ME, Asia, AU & NZ)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
     ("SEC-01", "https://download.geofabrik.de/north-america/us/alaska-latest.osm.pbf"),
     ("SEC-02", "https://download.geofabrik.de/north-america/canada/yukon-latest.osm.pbf"),
@@ -1102,12 +1103,26 @@ def _compile_osm_clauses(osm_clauses: List[str]) -> List[List[Tuple[str, Optiona
     return compiled
 
 
+def _select_extracts_and_skip(batch_mode: str, primary_per_sector: int) -> Tuple[List[Tuple[str, str]], int]:
+    mode = (batch_mode or "full").strip().lower()
+    if mode == "part1":
+        return GEOFABRIK_SECTOR_EXTRACTS[:16], 0
+    if mode == "part2":
+        return GEOFABRIK_SECTOR_EXTRACTS[16:], 0
+    if mode == "residual_part1":
+        return GEOFABRIK_SECTOR_EXTRACTS[:16], primary_per_sector
+    if mode == "residual_part2":
+        return GEOFABRIK_SECTOR_EXTRACTS[16:], primary_per_sector
+    return GEOFABRIK_SECTOR_EXTRACTS, 0
+
+
 def query_geofabrik_extract(
     db_id: str,
     sector_code: str,
     pbf_url: str,
     compiled_clauses: List[List[Tuple[str, Optional[str]]]],
     limit: int,
+    skip: int = 0,
 ) -> List[Dict]:
     if osmium is None:
         raise RuntimeError(
@@ -1118,6 +1133,7 @@ def query_geofabrik_extract(
         def __init__(self) -> None:
             super().__init__()
             self.elements: List[Dict] = []
+            self.matched_count: int = 0
 
         def node(self, n) -> None:
             if len(self.elements) >= limit:
@@ -1134,6 +1150,9 @@ def query_geofabrik_extract(
                         matched = False
                         break
                 if matched:
+                    self.matched_count += 1
+                    if self.matched_count <= skip:
+                        return
                     self.elements.append(
                         {
                             "id": int(n.id),
@@ -1184,7 +1203,7 @@ def query_geofabrik_extract(
         tmp_pbf.unlink(missing_ok=True)
 
 
-def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
+def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection, batch_mode: str = "full") -> int:
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS spatial_pois_master (
@@ -1209,13 +1228,14 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> i
     cap = cfg["cap"]
     compiled_clauses = _compile_osm_clauses(cfg["osm_clauses"])
     per_sector_ceiling = 320
+    extracts, skip_count = _select_extracts_and_skip(batch_mode, per_sector_ceiling)
     sector_buckets: Dict[str, List[Tuple]] = {}
     seen = set()
 
-    total_extracts = len(GEOFABRIK_SECTOR_EXTRACTS)
-    for s_idx, (sector_code, pbf_url) in enumerate(GEOFABRIK_SECTOR_EXTRACTS, start=1):
+    total_extracts = len(extracts)
+    for s_idx, (sector_code, pbf_url) in enumerate(extracts, start=1):
         elements = query_geofabrik_extract(
-            db_id, sector_code, pbf_url, compiled_clauses, per_sector_ceiling + 80
+            db_id, sector_code, pbf_url, compiled_clauses, per_sector_ceiling + 80, skip=skip_count
         )
         named_bucket = []
         unnamed_real_bucket = []
@@ -1244,12 +1264,12 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> i
 
         bucket = (named_bucket + unnamed_real_bucket)[:per_sector_ceiling]
         sector_buckets[sector_code] = bucket
-        print(f"[{db_id}] {sector_code} ({s_idx}/{total_extracts}) -> {len(bucket)} REAL OSM POIs (Geofabrik)", flush=True)
+        print(f"[{db_id}:{batch_mode}] {sector_code} ({s_idx}/{total_extracts}) -> {len(bucket)} REAL OSM POIs (skip={skip_count})", flush=True)
 
     rows: List[Tuple] = []
     depth = 0
     max_depth = max((len(b) for b in sector_buckets.values()), default=0)
-    ordered_codes = [sc for sc, _ in GEOFABRIK_SECTOR_EXTRACTS]
+    ordered_codes = [sc for sc, _ in extracts]
     while len(rows) < cap and depth < max_depth:
         for sc in ordered_codes:
             b = sector_buckets.get(sc, [])
@@ -1260,7 +1280,7 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> i
         depth += 1
 
     if not rows:
-        raise RuntimeError(f"[{db_id}] 0 real OSM POIs harvested — refusing to write fake data.")
+        raise RuntimeError(f"[{db_id}:{batch_mode}] 0 real OSM POIs harvested — refusing to write fake data.")
 
     cur = conn.cursor()
     cur.executemany("INSERT OR REPLACE INTO spatial_pois_master VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
@@ -1273,7 +1293,7 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> i
     return len(rows)
 
 
-def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
+def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection, batch_mode: str = "full") -> int:
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS curated_discovery_vault_1000 (
@@ -1300,14 +1320,16 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
     theme = cfg["vault_theme"]
     cap = cfg["cap"]
     compiled_clauses = _compile_osm_clauses(VAULT_OSM_CLAUSES[theme])
+    per_sector_ceiling = 220
+    extracts, skip_count = _select_extracts_and_skip(batch_mode, per_sector_ceiling)
     sector_buckets: Dict[str, List[Tuple[str, str, float, float]]] = {}
     used_coords = set()
 
-    total_extracts = len(GEOFABRIK_SECTOR_EXTRACTS)
-    for s_idx, (sector_code, pbf_url) in enumerate(GEOFABRIK_SECTOR_EXTRACTS, start=1):
+    total_extracts = len(extracts)
+    for s_idx, (sector_code, pbf_url) in enumerate(extracts, start=1):
         sector_name = SECTOR_LABEL_BY_CODE.get(sector_code, sector_code)
         elements = query_geofabrik_extract(
-            db_id, sector_code, pbf_url, compiled_clauses, 260
+            db_id, sector_code, pbf_url, compiled_clauses, per_sector_ceiling + 40, skip=skip_count
         )
         named_pts: List[Tuple[str, str, float, float]] = []
         tagged_pts: List[Tuple[str, str, float, float]] = []
@@ -1328,14 +1350,14 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
             else:
                 tagged_pts.append(pt)
 
-        pts = (named_pts + tagged_pts)[:220]
+        pts = (named_pts + tagged_pts)[:per_sector_ceiling]
         sector_buckets[sector_name] = pts
-        print(f"[{db_id}] {sector_code} ({s_idx}/{total_extracts}) -> {len(pts)} REAL vault sites (Geofabrik)", flush=True)
+        print(f"[{db_id}:{batch_mode}] {sector_code} ({s_idx}/{total_extracts}) -> {len(pts)} REAL vault sites (skip={skip_count})", flush=True)
 
     selected: List[Tuple[str, str, float, float]] = []
     depth = 0
     max_depth = max((len(b) for b in sector_buckets.values()), default=0)
-    ordered_names = [SECTOR_LABEL_BY_CODE.get(sc, sc) for sc, _ in GEOFABRIK_SECTOR_EXTRACTS]
+    ordered_names = [SECTOR_LABEL_BY_CODE.get(sc, sc) for sc, _ in extracts]
     while len(selected) < cap and depth < max_depth:
         for sname in ordered_names:
             b = sector_buckets.get(sname, [])
@@ -1346,7 +1368,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
         depth += 1
 
     if not selected:
-        raise RuntimeError(f"[{db_id}] 0 real vault sites harvested — refusing to write fake data.")
+        raise RuntimeError(f"[{db_id}:{batch_mode}] 0 real vault sites harvested — refusing to write fake data.")
 
     rows = []
     for vid, (sector_name, wp_name, lat, lon) in enumerate(selected, start=1):
@@ -1421,6 +1443,7 @@ def sha256_of_file(path: Path) -> str:
 def main() -> None:
     db_id = ""
     out_root = "data/packs"
+    batch_mode = "full"
     argv = sys.argv[1:]
     for i, arg in enumerate(argv):
         clean = arg.strip().strip('"').strip("'")
@@ -1432,18 +1455,28 @@ def main() -> None:
             out_root = argv[i + 1].strip().strip('"').strip("'")
         elif clean.startswith("--out-root="):
             out_root = clean.split("=", 1)[1].strip().strip('"').strip("'")
+        elif clean in ("--batch-mode", "--batch_mode") and i + 1 < len(argv):
+            batch_mode = argv[i + 1].strip().strip('"').strip("'").lower()
+        elif clean.startswith("--batch-mode="):
+            batch_mode = clean.split("=", 1)[1].strip().strip('"').strip("'").lower()
         elif clean.upper().startswith("DB-") and not db_id:
             db_id = clean.upper()
 
     if not db_id:
         db_id = os.environ.get("DB_ID", "").strip().upper()
+    if batch_mode == "full" and os.environ.get("BATCH_MODE"):
+        batch_mode = os.environ.get("BATCH_MODE", "full").strip().lower()
 
     if db_id not in PACK_REGISTRY:
         print(f"[FATAL] Invalid or missing --db-id '{db_id}' (argv={sys.argv}). Expected DB-01..DB-28.", flush=True)
         sys.exit(1)
 
     cfg = PACK_REGISTRY[db_id]
-    slug = cfg["slug"]
+    kind = cfg["kind"]
+    effective_mode = batch_mode if kind in ("osm", "vault") else "full"
+    suffix = f"_{effective_mode}" if effective_mode != "full" else ""
+
+    slug = f"{cfg['slug']}{suffix}"
     pack_dir = Path(out_root) / f"{db_id}_{slug}"
     pack_dir.mkdir(parents=True, exist_ok=True)
     raw_db_path = pack_dir / f"{slug}.db"
@@ -1454,7 +1487,6 @@ def main() -> None:
     conn.execute("PRAGMA journal_mode=MEMORY")
     conn.execute("PRAGMA synchronous=OFF")
 
-    kind = cfg["kind"]
     if kind == "inat":
         record_count = build_inat_species_pack(db_id, cfg, conn)
     elif kind == "pbdb":
@@ -1464,9 +1496,9 @@ def main() -> None:
     elif kind == "minerals":
         record_count = build_minerals_pack(conn)
     elif kind == "osm":
-        record_count = build_osm_spatial_pack(db_id, cfg, conn)
+        record_count = build_osm_spatial_pack(db_id, cfg, conn, batch_mode=effective_mode)
     elif kind == "vault":
-        record_count = build_curated_vault_pack(db_id, cfg, conn)
+        record_count = build_curated_vault_pack(db_id, cfg, conn, batch_mode=effective_mode)
     else:
         raise ValueError(f"Unsupported pack kind: {kind}")
 
@@ -1509,8 +1541,9 @@ def main() -> None:
     manifest = {
         "db_id": db_id,
         "slug": slug,
+        "batch_mode": effective_mode,
         "pillar": cfg["pillar"],
-        "schema_version": "3.5.0",
+        "schema_version": "3.6.0",
         "planetary_coverage": "GLOBAL_GEOFABRIK_EXTRACTS_254_JURISDICTIONS",
         "description": cfg["desc"],
         "record_count": record_count,
