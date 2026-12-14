@@ -1,0 +1,167 @@
+name: Build 28 Individual Planetary Databases (Tri-Pillar Matrix)
+
+on:
+  workflow_dispatch:
+    inputs:
+      db_ids:
+        description: "Comma-separated DB IDs or ALL"
+        required: true
+        default: "DB-12,DB-17,DB-18,DB-19,DB-20,DB-21,DB-22,DB-23,DB-25,DB-26,DB-27,DB-28"
+      batch_mode:
+        description: "auto_all (full global drain batch_1..batch_8 + _p2..p10) or single slice"
+        required: true
+        default: "auto_all"
+      clean_all:
+        description: "Wipe data/packs/ 100% clean before building (tick on first fresh run)"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  select-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
+    steps:
+      - name: Checkout repository
+        if: ${{ inputs.clean_all }}
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Wipe data/packs 100% clean
+        if: ${{ inputs.clean_all }}
+        run: |
+          rm -rf data/packs/*
+          mkdir -p data/packs
+          touch data/packs/.gitkeep
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/packs/
+          if git diff --cached --quiet; then
+            echo "data/packs/ is already clean."
+          else
+            git commit -m "Clean data/packs 100% before fresh build"
+            git push origin HEAD:main
+          fi
+
+      - name: Select database matrix
+        id: set-matrix
+        shell: python
+        run: |
+          import json, os
+          raw = os.environ.get("INPUT_DB_IDS", "ALL").strip().upper()
+          all_dbs = [f"DB-{i:02d}" for i in range(1, 29)]
+          if raw in ("", "ALL"):
+              selected = all_dbs
+          else:
+              selected = [x.strip() for x in raw.split(",") if x.strip() in all_dbs]
+          if not selected:
+              raise ValueError(f"No valid DB IDs matched from input: {raw}")
+          print("matrix=" + json.dumps({"db_id": selected}), file=open(os.environ["GITHUB_OUTPUT"], "a"))
+        env:
+          INPUT_DB_IDS: ${{ inputs.db_ids }}
+
+  build-packs:
+    needs: select-matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests pillow numpy onnxruntime osmium
+
+      - name: Build & push ${{ matrix.db_id }} (${{ inputs.batch_mode }})
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          DB_ID="${{ matrix.db_id }}"
+          MODE="${{ inputs.batch_mode }}"
+          START_TS=$(date +%s)
+          MAX_SECONDS=$((320 * 60))
+
+          push_changes() {
+            local label="$1"
+            git add data/packs/
+            if git diff --cached --quiet; then
+              echo "No new changes to commit for ${DB_ID} (${label})."
+              return 1
+            fi
+            git commit -m "Build ${DB_ID} (${label})"
+            for attempt in 1 2 3 4 5; do
+              if git pull --rebase origin main && git push origin HEAD:main; then
+                echo "Pushed ${DB_ID} (${label}) successfully."
+                return 0
+              fi
+              sleep $((attempt * 4))
+            done
+            echo "Failed to push ${DB_ID} (${label}) after 5 attempts."
+            exit 1
+          }
+
+          if [ "$MODE" != "auto_all" ]; then
+            python scripts/harvest_individual_db.py \
+              --db-id "${DB_ID}" \
+              --batch-mode "${MODE}" \
+              --out-root "data/packs"
+            push_changes "${MODE}" || true
+            exit 0
+          fi
+
+          for b in 1 2 3 4 5 6 7 8; do
+            for pass in 1 2 3 4 5 6 7 8 9 10; do
+              NOW_TS=$(date +%s)
+              ELAPSED=$((NOW_TS - START_TS))
+              if [ "$ELAPSED" -ge "$MAX_SECONDS" ]; then
+                echo "Approaching 6h runner limit (${ELAPSED}s). Exiting cleanly with all completed slices saved."
+                exit 0
+              fi
+
+              if [ "$pass" -eq 1 ]; then
+                SLICE="batch_${b}"
+              else
+                SLICE="batch_${b}_p${pass}"
+              fi
+
+              echo "=== [${DB_ID}] Running ${SLICE} ==="
+              LOG_FILE="/tmp/${DB_ID}_${SLICE}.log"
+              python scripts/harvest_individual_db.py \
+                --db-id "${DB_ID}" \
+                --batch-mode "${SLICE}" \
+                --out-root "data/packs" | tee "${LOG_FILE}"
+
+              HAS_NEW=0
+              if push_changes "${SLICE}"; then
+                HAS_NEW=1
+              fi
+
+              if grep -qiE "\[DRAINED\]|0 remaining" "${LOG_FILE}" || [ "$HAS_NEW" -eq 0 ]; then
+                echo "=== [${DB_ID}] batch_${b} 100% drained after ${SLICE} ==="
+                break
+              fi
+            done
+          done
+
+          echo "=== [${DB_ID}] All global batches (batch_1..batch_8) 100% complete! ==="
