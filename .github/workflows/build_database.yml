@@ -3,31 +3,14 @@ name: Build 28 Individual Planetary Databases (Tri-Pillar Matrix)
 on:
   workflow_dispatch:
     inputs:
-      run_mode:
-        description: "Which packs to build"
+      db_ids:
+        description: "Comma-separated DB IDs (e.g. DB-18,DB-19,DB-20) or ALL"
         required: true
-        default: "repair_14"
-        type: choice
-        options:
-          - repair_14
-          - single_pack
-          - all_28
+        default: "DB-18,DB-19,DB-20,DB-21,DB-22,DB-23,DB-25,DB-26,DB-27,DB-28"
       batch_mode:
-        description: "Global map split / residual pass (for OSM & Vault packs)"
+        description: "OSM/Vault slice: batch_1..batch_8 (4 sectors each), batch_1_p2..pN (auto-drain), part1, part2, or full"
         required: true
-        default: "part1"
-        type: choice
-        options:
-          - part1
-          - part2
-          - residual_part1
-          - residual_part2
-          - full
-      single_db_id:
-        description: "Single pack ID (only used if run_mode is single_pack, e.g. DB-08)"
-        required: false
-        default: "DB-08"
-        type: string
+        default: "batch_1"
 
 permissions:
   contents: write
@@ -36,126 +19,72 @@ jobs:
   select-matrix:
     runs-on: ubuntu-latest
     outputs:
-      db_list: ${{ steps.set-matrix.outputs.db_list }}
+      matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
       - name: Select database matrix
         id: set-matrix
+        shell: python
         run: |
-          MODE="${{ inputs.run_mode }}"
-          SINGLE="${{ inputs.single_db_id }}"
-          if [ "$MODE" = "single_pack" ]; then
-            echo "db_list=[\"${SINGLE^^}\"]" >> "$GITHUB_OUTPUT"
-          elif [ "$MODE" = "repair_14" ]; then
-            echo 'db_list=["DB-12","DB-17","DB-18","DB-19","DB-20","DB-21","DB-22","DB-23","DB-25","DB-26","DB-27","DB-28","DB-14","DB-08"]' >> "$GITHUB_OUTPUT"
-          else
-            echo 'db_list=["DB-01","DB-02","DB-03","DB-04","DB-05","DB-06","DB-07","DB-08","DB-09","DB-10","DB-11","DB-12","DB-13","DB-14","DB-15","DB-16","DB-17","DB-18","DB-19","DB-20","DB-21","DB-22","DB-23","DB-24","DB-25","DB-26","DB-27","DB-28"]' >> "$GITHUB_OUTPUT"
-          fi
+          import json, os
+          raw = os.environ.get("INPUT_DB_IDS", "ALL").strip().upper()
+          all_dbs = [f"DB-{i:02d}" for i in range(1, 29)]
+          if raw in ("", "ALL"):
+              selected = all_dbs
+          else:
+              selected = [x.strip() for x in raw.split(",") if x.strip() in all_dbs]
+          if not selected:
+              raise ValueError(f"No valid DB IDs matched from input: {raw}")
+          print("matrix=" + json.dumps({"db_id": selected}), file=open(os.environ["GITHUB_OUTPUT"], "a"))
+        env:
+          INPUT_DB_IDS: ${{ github.event.inputs.db_ids }}
 
   build-packs:
     needs: select-matrix
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       max-parallel: 2
-      matrix:
-        db_id: ${{ fromJson(needs.select-matrix.outputs.db_list) }}
+      matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
-      - name: Set up Python 3.11
+      - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
-      - name: Install Python dependencies
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install requests numpy Pillow onnxruntime osmium
+          pip install requests pillow numpy onnxruntime osmium
 
-      - name: Build ${{ matrix.db_id }} (${{ inputs.batch_mode }})
-        env:
-          DB_ID: ${{ matrix.db_id }}
-          BATCH_MODE: ${{ inputs.batch_mode }}
+      - name: Build ${{ matrix.db_id }} (${{ github.event.inputs.batch_mode }})
         run: |
-          python scripts/harvest_individual_db.py --db-id "${{ matrix.db_id }}" --batch-mode "${{ inputs.batch_mode }}" --out-root "data/packs"
+          python scripts/harvest_individual_db.py \
+            --db-id "${{ matrix.db_id }}" \
+            --batch-mode "${{ github.event.inputs.batch_mode }}" \
+            --out-root "data/packs"
 
-      - name: Upload individual pack artifact (${{ matrix.db_id }}-${{ inputs.batch_mode }})
-        uses: actions/upload-artifact@v4
-        with:
-          name: pack-${{ matrix.db_id }}-${{ inputs.batch_mode }}
-          path: data/packs/${{ matrix.db_id }}_*/*
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Commit & push completed pack to data/packs/ with rebase retry
+      - name: Commit & push ${{ matrix.db_id }} pack
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/packs/
+          if git diff --cached --quiet; then
+            echo "No new changes to commit for ${{ matrix.db_id }}."
+            exit 0
+          fi
           for attempt in 1 2 3 4 5; do
-            git add data/packs/${{ matrix.db_id }}_*/
-            if git diff --cached --quiet; then
-              echo "No new changes to commit for ${{ matrix.db_id }}."
-              break
-            fi
-            git commit -m "build(${{ matrix.db_id }}-${{ inputs.batch_mode }}): update verified offline planetary pack [skip ci]" || true
-            if git pull --rebase origin main && git push origin HEAD:main; then
-              echo "Pushed ${{ matrix.db_id }} (${{ inputs.batch_mode }}) on attempt $attempt."
-              break
+            git pull --rebase origin main || true
+            if git commit -m "Build ${{ matrix.db_id }} (${{ github.event.inputs.batch_mode }})" && git push origin HEAD:main; then
+              echo "Pushed ${{ matrix.db_id }} successfully."
+              exit 0
             fi
             sleep $((attempt * 4))
           done
-
-  finalize-and-bundle-all-28:
-    needs: build-packs
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - name: Checkout latest main with all committed packs
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-
-      - name: Unpack all available .db.gz files into ready SQLite .db bundle
-        run: |
-          python3 - << 'EOF'
-          import gzip, shutil
-          from pathlib import Path
-
-          packs_root = Path("data/packs")
-          ready_dbs = Path("dist/WTF_Ready_SQLite_DBs")
-          ready_csvs = Path("dist/WTF_Ready_CSVs")
-          ready_dbs.mkdir(parents=True, exist_ok=True)
-          ready_csvs.mkdir(parents=True, exist_ok=True)
-
-          for gz_path in sorted(packs_root.glob("DB-*/*.db.gz")):
-              out_db = ready_dbs / gz_path.name[:-3]
-              with gzip.open(gz_path, "rb") as f_in, open(out_db, "wb") as f_out:
-                  shutil.copyfileobj(f_in, f_out)
-
-          for csv_path in sorted(packs_root.glob("DB-*/*.csv")):
-              shutil.copy2(csv_path, ready_csvs / csv_path.name)
-
-          print(f"Unpacked {len(list(ready_dbs.glob('*.db')))} SQLite DBs and {len(list(ready_csvs.glob('*.csv')))} CSVs.")
-          EOF
-
-      - name: Upload ready SQLite DB bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: WTF-Ready-SQLite-DBs
-          path: dist/WTF_Ready_SQLite_DBs/*.db
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: Upload ready CSV bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: WTF-Ready-CSVs
-          path: dist/WTF_Ready_CSVs/*.csv
-          if-no-files-found: warn
-          retention-days: 30
+          exit 1
