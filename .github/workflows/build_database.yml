@@ -12,6 +12,17 @@ on:
           - repair_14
           - single_pack
           - all_28
+      batch_mode:
+        description: "Global map split / residual pass (for OSM & Vault packs)"
+        required: true
+        default: "part1"
+        type: choice
+        options:
+          - part1
+          - part2
+          - residual_part1
+          - residual_part2
+          - full
       single_db_id:
         description: "Single pack ID (only used if run_mode is single_pack, e.g. DB-08)"
         required: false
@@ -43,7 +54,7 @@ jobs:
   build-packs:
     needs: select-matrix
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -65,16 +76,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests numpy Pillow onnxruntime osmium
 
-      - name: Build ${{ matrix.db_id }}
+      - name: Build ${{ matrix.db_id }} (${{ inputs.batch_mode }})
         env:
           DB_ID: ${{ matrix.db_id }}
+          BATCH_MODE: ${{ inputs.batch_mode }}
         run: |
-          python scripts/harvest_individual_db.py --db-id "${{ matrix.db_id }}" --out-root "data/packs"
+          python scripts/harvest_individual_db.py --db-id "${{ matrix.db_id }}" --batch-mode "${{ inputs.batch_mode }}" --out-root "data/packs"
 
-      - name: Upload individual pack artifact (${{ matrix.db_id }})
+      - name: Upload individual pack artifact (${{ matrix.db_id }}-${{ inputs.batch_mode }})
         uses: actions/upload-artifact@v4
         with:
-          name: pack-${{ matrix.db_id }}
+          name: pack-${{ matrix.db_id }}-${{ inputs.batch_mode }}
           path: data/packs/${{ matrix.db_id }}_*/*
           if-no-files-found: error
           retention-days: 30
@@ -89,9 +101,9 @@ jobs:
               echo "No new changes to commit for ${{ matrix.db_id }}."
               break
             fi
-            git commit -m "build(${{ matrix.db_id }}): update verified offline planetary pack [skip ci]" || true
+            git commit -m "build(${{ matrix.db_id }}-${{ inputs.batch_mode }}): update verified offline planetary pack [skip ci]" || true
             if git pull --rebase origin main && git push origin HEAD:main; then
-              echo "Pushed ${{ matrix.db_id }} on attempt $attempt."
+              echo "Pushed ${{ matrix.db_id }} (${{ inputs.batch_mode }}) on attempt $attempt."
               break
             fi
             sleep $((attempt * 4))
