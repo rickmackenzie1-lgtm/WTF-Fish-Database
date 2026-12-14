@@ -8,7 +8,7 @@ on:
         required: true
         default: "DB-12,DB-17,DB-18,DB-19,DB-20,DB-21,DB-22,DB-23,DB-25,DB-26,DB-27,DB-28"
       batch_mode:
-        description: "auto_all (full global drain batch_1..batch_8 + _p2..p10) or single slice"
+        description: "auto_all (unlimited drain until 0 remaining or 5h 20m safety exit) or single slice"
         required: true
         default: "auto_all"
       clean_all:
@@ -63,7 +63,7 @@ jobs:
           if not selected:
               raise ValueError(f"No valid DB IDs matched from input: {raw}")
 
-          # Heavy global datasets split into 4 continental shards so every job finishes under ~90 mins
+          # Heavy global datasets split into 4 continental shards so every job finishes well under 6h
           heavy_dbs = {"DB-12", "DB-17", "DB-18", "DB-22"}
           shards = ["OC-AS", "NA", "SA-AF", "EU-UK"]
 
@@ -148,7 +148,8 @@ jobs:
           fi
 
           for b in 1 2 3 4 5 6 7 8; do
-            for pass in 1 2 3 4 5 6 7 8 9 10; do
+            pass=1
+            while true; do
               NOW_TS=$(date +%s)
               ELAPSED=$((NOW_TS - START_TS))
               if [ "$ELAPSED" -ge "$MAX_SECONDS" ]; then
@@ -180,6 +181,8 @@ jobs:
                 echo "=== [${LABEL}] batch_${b} 100% drained after ${SLICE} ==="
                 break
               fi
+
+              pass=$((pass + 1))
             done
           done
           echo "=== [${LABEL}] All regional/global batches 100% complete! ==="
