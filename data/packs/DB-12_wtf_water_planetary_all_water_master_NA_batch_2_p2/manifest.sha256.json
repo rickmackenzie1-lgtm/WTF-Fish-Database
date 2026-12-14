@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.2",
+  "generated_at_utc": "2026-12-14T20:46:25.181669+00:00",
+  "db_id": "DB-12",
+  "slug": "wtf_water_planetary_all_water_master",
+  "pillar": "WATER",
+  "region": "NA",
+  "exclude_private": true,
+  "batch_mode": "batch_2_p2",
+  "skip_offset": 320,
+  "record_count": 320,
+  "files": {
+    "wtf_water_planetary_all_water_master.db.gz": {
+      "sha256": "1104b97570dcec0d2e0f47f887d6efc22c0f12a5bae05bdd8e118177283934f7",
+      "bytes": 28603
+    },
+    "wtf_water_planetary_all_water_master.sql.gz": {
+      "sha256": "7494c44413bda6855c0dd5a6d1f843f7ae648b26ef54f3972ba94b7e9428b8f4",
+      "bytes": 37249
+    },
+    "wtf_water_planetary_all_water_master.csv": {
+      "sha256": "393ef6fc33a8e4bc240fef3b22237994bd4ba188dd1c7c03e094b98571327473",
+      "bytes": 65866
+    }
+  }
+}
