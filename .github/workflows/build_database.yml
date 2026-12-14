@@ -48,11 +48,12 @@ jobs:
             git push origin HEAD:main
           fi
 
-      - name: Select database matrix
+      - name: Select database & regional shard matrix
         id: set-matrix
         shell: python
         run: |
           import json, os
+
           raw = os.environ.get("INPUT_DB_IDS", "ALL").strip().upper()
           all_dbs = [f"DB-{i:02d}" for i in range(1, 29)]
           if raw in ("", "ALL"):
@@ -61,7 +62,20 @@ jobs:
               selected = [x.strip() for x in raw.split(",") if x.strip() in all_dbs]
           if not selected:
               raise ValueError(f"No valid DB IDs matched from input: {raw}")
-          print("matrix=" + json.dumps({"db_id": selected}), file=open(os.environ["GITHUB_OUTPUT"], "a"))
+
+          # Heavy global datasets split into 4 continental shards so every job finishes under ~90 mins
+          heavy_dbs = {"DB-12", "DB-17", "DB-18", "DB-22"}
+          shards = ["OC-AS", "NA", "SA-AF", "EU-UK"]
+
+          include = []
+          for db in selected:
+              if db in heavy_dbs:
+                  for r in shards:
+                      include.append({"db_id": db, "region": r, "label": f"{db} ({r})"})
+              else:
+                  include.append({"db_id": db, "region": "GLOBAL", "label": f"{db} (GLOBAL)"})
+
+          print("matrix=" + json.dumps({"include": include}), file=open(os.environ["GITHUB_OUTPUT"], "a"))
         env:
           INPUT_DB_IDS: ${{ inputs.db_ids }}
 
@@ -71,9 +85,8 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 6
       matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -90,7 +103,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests pillow numpy onnxruntime osmium
 
-      - name: Build & push ${{ matrix.db_id }} (${{ inputs.batch_mode }})
+      - name: Build & push ${{ matrix.label }} (${{ inputs.batch_mode }})
         shell: bash
         run: |
           set -euo pipefail
@@ -98,32 +111,36 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           DB_ID="${{ matrix.db_id }}"
+          REGION="${{ matrix.region }}"
+          LABEL="${{ matrix.label }}"
           MODE="${{ inputs.batch_mode }}"
           START_TS=$(date +%s)
           MAX_SECONDS=$((320 * 60))
 
           push_changes() {
-            local label="$1"
+            local slice_label="$1"
             git add data/packs/
             if git diff --cached --quiet; then
-              echo "No new changes to commit for ${DB_ID} (${label})."
+              echo "No new changes to commit for ${LABEL} (${slice_label})."
               return 1
             fi
-            git commit -m "Build ${DB_ID} (${label})"
+            git commit -m "Build ${LABEL} (${slice_label})"
             for attempt in 1 2 3 4 5; do
               if git pull --rebase origin main && git push origin HEAD:main; then
-                echo "Pushed ${DB_ID} (${label}) successfully."
+                echo "Pushed ${LABEL} (${slice_label}) successfully."
                 return 0
               fi
               sleep $((attempt * 4))
             done
-            echo "Failed to push ${DB_ID} (${label}) after 5 attempts."
+            echo "Failed to push ${LABEL} (${slice_label}) after 5 attempts."
             exit 1
           }
 
           if [ "$MODE" != "auto_all" ]; then
             python scripts/harvest_individual_db.py \
               --db-id "${DB_ID}" \
+              --region "${REGION}" \
+              --exclude-private \
               --batch-mode "${MODE}" \
               --out-root "data/packs"
             push_changes "${MODE}" || true
@@ -145,10 +162,12 @@ jobs:
                 SLICE="batch_${b}_p${pass}"
               fi
 
-              echo "=== [${DB_ID}] Running ${SLICE} ==="
-              LOG_FILE="/tmp/${DB_ID}_${SLICE}.log"
+              echo "=== [${LABEL}] Running ${SLICE} ==="
+              LOG_FILE="/tmp/${DB_ID}_${REGION}_${SLICE}.log"
               python scripts/harvest_individual_db.py \
                 --db-id "${DB_ID}" \
+                --region "${REGION}" \
+                --exclude-private \
                 --batch-mode "${SLICE}" \
                 --out-root "data/packs" | tee "${LOG_FILE}"
 
@@ -158,10 +177,9 @@ jobs:
               fi
 
               if grep -qiE "\[DRAINED\]|0 remaining" "${LOG_FILE}" || [ "$HAS_NEW" -eq 0 ]; then
-                echo "=== [${DB_ID}] batch_${b} 100% drained after ${SLICE} ==="
+                echo "=== [${LABEL}] batch_${b} 100% drained after ${SLICE} ==="
                 break
               fi
             done
           done
-
-          echo "=== [${DB_ID}] All global batches (batch_1..batch_8) 100% complete! ==="
+          echo "=== [${LABEL}] All regional/global batches 100% complete! ==="
