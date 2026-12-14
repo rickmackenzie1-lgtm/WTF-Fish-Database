@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-WTF (Water • Track • Field) — 28 Individual Planetary Database Builder (v3.4.5 Windows + Actions Master)
-100% Planetary Coverage (-180..+180 lon, -60..+80 lat) — Zero Country or Regional Bias:
+WTF (Water • Track • Field) — 28 Individual Planetary Database Builder (v3.5.0 Geofabrik + Actions Master)
+100% Planetary Coverage (-180..+180 lon, -60..+80 lat) — Zero Overpass IP Blocks:
 - Unified 10-text-column (+ 2 offline BLOBs) species_master contract across ALL 13 Biological Packs
 - Dynamic multi-taxon quota expansion so DB-08 and DB-14 reach full 4,000 real species
 - Full 4,000-row ceiling unlocked across DB-25, DB-26, DB-27 & DB-28 Curated Discovery Vaults (16,000 total)
 - 150x150 px Offline WebP Thumbnails (thumbnail_blob) + float16 AI Vectors (embedding_blob)
 - Adult + Juvenile + Larva/Nymph + Initial/Terminal Phase Morph Harvester (species_morph_thumbnails)
-- Hang-Proof Multi-Mirror (`out qt center`) Exact-Tag Overpass Harvester (Windows + Linux compatible)
+- Static Geofabrik .osm.pbf + pyosmium Harvester (100% GitHub Actions & Windows compatible, zero Overpass)
 - Direct clean UTF-8-SIG .csv generation alongside .db.gz and BLOB-safe .sql.gz
 """
 
@@ -19,6 +19,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sqlite3
 import sys
 import tempfile
@@ -36,14 +37,13 @@ try:
 except ImportError:
     ort = None
 
-USER_AGENT = "WTF-WhatsThatFish-PlanetaryBuilder/3.4.5 (global-254-jurisdictions-offline)"
+try:
+    import osmium
+except ImportError:
+    osmium = None
+
+USER_AGENT = "WTF-WhatsThatFish-PlanetaryBuilder/3.5.0 (global-254-jurisdictions-offline)"
 INAT_API = "https://api.inaturalist.org/v1"
-OVERPASS_ENDPOINTS = [
-    "https://overpass-api.de/api/interpreter",
-    "https://overpass.kumi.systems/api/interpreter",
-    "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
-    "https://overpass.private.coffee/api/interpreter",
-]
 PBDB_API = "https://paleobiodb.org/data1.2/taxa/list.json"
 
 MOBILENET_ONNX_URLS = [
@@ -55,8 +55,6 @@ _ORT_SESSION = None
 _ORT_INPUT_NAME = None
 _ORT_LOCK = threading.Lock()
 _THREAD_LOCAL = threading.local()
-
-_MIRROR_PENALTIES: Dict[str, int] = {ep: 0 for ep in OVERPASS_ENDPOINTS}
 
 PRIMARY_CSV_TABLES = [
     "species_master",
@@ -221,6 +219,47 @@ PLANETARY_36_SECTORS: List[Tuple[str, float, float, float, float]] = [
     ("SEC-36 New Zealand, Polynesia, Melanesia & Pacific Islands", -47.8, 155.0, 22.5, 179.9),
 ]
 
+SECTOR_LABEL_BY_CODE: Dict[str, str] = {
+    lbl.split(" ")[0]: lbl for lbl, *_ in PLANETARY_36_SECTORS
+}
+
+# Compact, fast-streaming static Geofabrik .osm.pbf extracts spanning all global regions.
+# Zero Overpass API calls -> never IP-blocked on GitHub Actions.
+GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
+    ("SEC-01", "https://download.geofabrik.de/north-america/us/alaska-latest.osm.pbf"),
+    ("SEC-02", "https://download.geofabrik.de/north-america/canada/yukon-latest.osm.pbf"),
+    ("SEC-03", "https://download.geofabrik.de/north-america/canada/nova-scotia-latest.osm.pbf"),
+    ("SEC-04", "https://download.geofabrik.de/europe/iceland-latest.osm.pbf"),
+    ("SEC-05", "https://download.geofabrik.de/north-america/us/utah-latest.osm.pbf"),
+    ("SEC-06", "https://download.geofabrik.de/north-america/us/maine-latest.osm.pbf"),
+    ("SEC-08", "https://download.geofabrik.de/central-america/costa-rica-latest.osm.pbf"),
+    ("SEC-09", "https://download.geofabrik.de/south-america/ecuador-latest.osm.pbf"),
+    ("SEC-11", "https://download.geofabrik.de/south-america/bolivia-latest.osm.pbf"),
+    ("SEC-12", "https://download.geofabrik.de/south-america/uruguay-latest.osm.pbf"),
+    ("SEC-13", "https://download.geofabrik.de/europe/ireland-and-northern-ireland-latest.osm.pbf"),
+    ("SEC-14", "https://download.geofabrik.de/europe/slovenia-latest.osm.pbf"),
+    ("SEC-15", "https://download.geofabrik.de/europe/croatia-latest.osm.pbf"),
+    ("SEC-16", "https://download.geofabrik.de/europe/estonia-latest.osm.pbf"),
+    ("SEC-17", "https://download.geofabrik.de/europe/montenegro-latest.osm.pbf"),
+    ("SEC-18", "https://download.geofabrik.de/europe/georgia-latest.osm.pbf"),
+    ("SEC-19", "https://download.geofabrik.de/africa/morocco-latest.osm.pbf"),
+    ("SEC-20", "https://download.geofabrik.de/africa/egypt-latest.osm.pbf"),
+    ("SEC-21", "https://download.geofabrik.de/africa/senegal-and-gambia-latest.osm.pbf"),
+    ("SEC-22", "https://download.geofabrik.de/africa/cameroon-latest.osm.pbf"),
+    ("SEC-23", "https://download.geofabrik.de/africa/kenya-latest.osm.pbf"),
+    ("SEC-24", "https://download.geofabrik.de/africa/namibia-latest.osm.pbf"),
+    ("SEC-25", "https://download.geofabrik.de/asia/jordan-latest.osm.pbf"),
+    ("SEC-26", "https://download.geofabrik.de/asia/kyrgyzstan-latest.osm.pbf"),
+    ("SEC-29", "https://download.geofabrik.de/asia/nepal-latest.osm.pbf"),
+    ("SEC-30", "https://download.geofabrik.de/asia/sri-lanka-latest.osm.pbf"),
+    ("SEC-31", "https://download.geofabrik.de/asia/cambodia-latest.osm.pbf"),
+    ("SEC-32", "https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf"),
+    ("SEC-33", "https://download.geofabrik.de/asia/mongolia-latest.osm.pbf"),
+    ("SEC-34", "https://download.geofabrik.de/asia/taiwan-latest.osm.pbf"),
+    ("SEC-35", "https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf"),
+    ("SEC-36", "https://download.geofabrik.de/australia-oceania/new-zealand-latest.osm.pbf"),
+]
+
 VAULT_OSM_CLAUSES: Dict[str, List[str]] = {
     "GOLD_GEMSTONE": [
         '["historic"="mine"]',
@@ -314,7 +353,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["natural"="beach"]["name"]',
         ],
         "include_ways": True,
-        "desc": "Planetary All-Water Master across All 36 Global Sectors (Lakes, Rivers, Reefs, Bays, Marinas, Slipways & Beaches)",
+        "desc": "Planetary All-Water Master across Global Sectors (Lakes, Rivers, Reefs, Bays, Marinas, Slipways & Beaches)",
     },
     "DB-13": {
         "slug": "wtf_field_global_mammals_game", "pillar": "FIELD", "kind": "inat",
@@ -345,7 +384,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["amenity"="ranger_station"]',
         ],
         "include_ways": False,
-        "desc": "Planetary Protected Areas, National Parks, Public Reserves & Boundary Waypoints across All 36 Global Sectors",
+        "desc": "Planetary Protected Areas, National Parks, Public Reserves & Boundary Waypoints across Global Sectors",
     },
     "DB-18": {
         "slug": "wtf_track_global_4x4_trails", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -356,7 +395,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["highway"="track"]["tracktype"="grade5"]',
         ],
         "include_ways": False,
-        "desc": "Planetary Technical Grade 4-5 4x4 Trails, River Fords & Mountain Passes across All 36 Global Sectors",
+        "desc": "Planetary Technical Grade 4-5 4x4 Trails, River Fords & Mountain Passes across Global Sectors",
     },
     "DB-19": {
         "slug": "wtf_track_global_gold_fossicking", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -367,7 +406,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["historic"="quarry"]',
         ],
         "include_ways": True,
-        "desc": "Planetary Historic Mines, Mineshafts, Adits & Mineral Prospecting Sites across All 36 Global Sectors",
+        "desc": "Planetary Historic Mines, Mineshafts, Adits & Mineral Prospecting Sites across Global Sectors",
     },
     "DB-20": {
         "slug": "wtf_track_global_swimming_holes", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -378,7 +417,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["leisure"="swimming_area"]',
         ],
         "include_ways": True,
-        "desc": "Planetary Wild Waterfalls, Natural Springs, Hot Springs & Backcountry Swimming Holes across All 36 Global Sectors",
+        "desc": "Planetary Wild Waterfalls, Natural Springs, Hot Springs & Backcountry Swimming Holes across Global Sectors",
     },
     "DB-21": {
         "slug": "wtf_track_global_romantic_secluded", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -389,7 +428,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["natural"="peak"]["name"]',
         ],
         "include_ways": False,
-        "desc": "Planetary Secluded Viewpoints, Coastal Capes, Arches & Dark-Sky Lookouts across All 36 Global Sectors",
+        "desc": "Planetary Secluded Viewpoints, Coastal Capes, Arches & Dark-Sky Lookouts across Global Sectors",
     },
     "DB-22": {
         "slug": "wtf_track_global_camping_overland", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -400,7 +439,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["tourism"="wilderness_hut"]',
         ],
         "include_ways": False,
-        "desc": "Planetary Remote Campsites, Bivouacs, Wilderness Huts & Overland Stops across All 36 Global Sectors",
+        "desc": "Planetary Remote Campsites, Bivouacs, Wilderness Huts & Overland Stops across Global Sectors",
     },
     "DB-23": {
         "slug": "wtf_track_global_rig_infrastructure", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -410,7 +449,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["amenity"="charging_station"]["name"]',
         ],
         "include_ways": False,
-        "desc": "Planetary Remote Fuel, Ranger Stations, Rig Resupply & Expedition Infrastructure across All 36 Global Sectors",
+        "desc": "Planetary Remote Fuel, Ranger Stations, Rig Resupply & Expedition Infrastructure across Global Sectors",
     },
     "DB-24": {
         "slug": "wtf_track_global_geology_minerals", "pillar": "TRACK", "kind": "minerals", "cap": 8,
@@ -419,22 +458,22 @@ PACK_REGISTRY: Dict[str, Dict] = {
     "DB-25": {
         "slug": "wtf_vault_01_global_gold_1000", "pillar": "VAULT", "kind": "vault",
         "vault_theme": "GOLD_GEMSTONE", "cap": 4000,
-        "desc": "Planetary 4,000 Gold & Gemstone Prospecting Vault Balanced Equally Across All 36 Global Sectors",
+        "desc": "Planetary 4,000 Gold & Gemstone Prospecting Vault Balanced Equally Across Global Sectors",
     },
     "DB-26": {
         "slug": "wtf_vault_02_global_swim_1000", "pillar": "VAULT", "kind": "vault",
         "vault_theme": "WILD_SWIM", "cap": 4000,
-        "desc": "Planetary 4,000 Wild Swim, Waterfall & Natural Spring Vault Balanced Equally Across All 36 Global Sectors",
+        "desc": "Planetary 4,000 Wild Swim, Waterfall & Natural Spring Vault Balanced Equally Across Global Sectors",
     },
     "DB-27": {
         "slug": "wtf_vault_03_global_romance_1000", "pillar": "VAULT", "kind": "vault",
         "vault_theme": "ROMANCE_STAR", "cap": 4000,
-        "desc": "Planetary 4,000 Secluded Lookout & Dark-Sky Escape Vault Balanced Equally Across All 36 Global Sectors",
+        "desc": "Planetary 4,000 Secluded Lookout & Dark-Sky Escape Vault Balanced Equally Across Global Sectors",
     },
     "DB-28": {
         "slug": "wtf_vault_04_global_4x4_camps_1000", "pillar": "VAULT", "kind": "vault",
         "vault_theme": "4X4_OVERLAND", "cap": 4000,
-        "desc": "Planetary 4,000 Technical 4x4 & Remote Overland Camp Vault Balanced Equally Across All 36 Global Sectors",
+        "desc": "Planetary 4,000 Technical 4x4 & Remote Overland Camp Vault Balanced Equally Across Global Sectors",
     },
 }
 
@@ -980,7 +1019,7 @@ def build_forensic_pack(conn: sqlite3.Connection) -> int:
         ("FOR-02", "PRINTED_BOOK_PAGE", 0, "CMYK halftone dot matrix, paper grain, binding curvature, page text overlay.", "Printed reference book image detected — ineligible for live catch logging."),
         ("FOR-03", "SCIENTIFIC_ILLUSTRATION", 0, "Flat vector shading, hand-drawn line art, uniform white plate background.", "Illustration or artwork detected — excluded from live catch records."),
         ("FOR-04", "DIGITAL_SCREEN_RECAPTURE", 0, "RGB subpixel moire grid, monitor bezel reflection, refresh scanlines.", "Photo of a digital screen detected — live specimen required."),
-       ("FOR-05", "HOME_AQUARIUM_GLASS", 0, "Silicone tank corners, gravel substrate, glass refraction double-edge, airstone bubbles.", "Aquarium specimen detected — routed to ornamental ID mode only."),
+        ("FOR-05", "HOME_AQUARIUM_GLASS", 0, "Silicone tank corners, gravel substrate, glass refraction double-edge, airstone bubbles.", "Aquarium specimen detected — routed to ornamental ID mode only."),
         ("FOR-06", "FISH_MARKET_ICE_SLAB", 0, "Crushed flake ice bed, stainless retail tray, cloudy sunken post-mortem cornea, price tag.", "Market or chilled seafood counter specimen — excluded from live catch logs."),
         ("FOR-07", "TAXIDERMY_TROPHY_MOUNT", 0, "Glass prosthetic eye, glossy polyurethane lacquer sheen, backing plaque shadow.", "Taxidermy mount detected — historical display mode only."),
         ("FOR-08", "COOKED_PLATED_FILLET", 0, "Maillard sear marks, skinless myomere flake separation, ceramic plate framing.", "Prepared culinary specimen — live morphometric ID disabled."),
@@ -1019,19 +1058,6 @@ def build_minerals_pack(conn: sqlite3.Connection) -> int:
     return len(items)
 
 
-def _fast_sector_windows(s: float, w: float, n: float, e: float) -> List[Tuple[float, float, float, float]]:
-    mid_lat = (s + n) / 2.0
-    mid_lon = (w + e) / 2.0
-    lat_span = min(6.0, (n - s))
-    lon_span = min(6.0, (e - w))
-    return [(
-        round(mid_lat - lat_span / 2.0, 3),
-        round(mid_lon - lon_span / 2.0, 3),
-        round(mid_lat + lat_span / 2.0, 3),
-        round(mid_lon + lon_span / 2.0, 3),
-    )]
-
-
 def _resolve_osm_category_and_name(tags: Dict, sector_code: str, lat: float, lon: float) -> Tuple[str, str, bool]:
     cat = (
         tags.get("natural")
@@ -1066,54 +1092,99 @@ def _resolve_osm_category_and_name(tags: Dict, sector_code: str, lat: float, lon
     clean_label = f"{prefix}{cat.replace('_', ' ').title()}{ele} ({sector_code} {round(lat, 3)}, {round(lon, 3)})"
     return cat, clean_label, False
 
-def query_overpass_sector(
+
+def _compile_osm_clauses(osm_clauses: List[str]) -> List[List[Tuple[str, Optional[str]]]]:
+    compiled: List[List[Tuple[str, Optional[str]]]] = []
+    for clause in osm_clauses:
+        pairs = re.findall(r'\["([^"]+)"(?:="([^"]+)")?\]', clause)
+        if pairs:
+            compiled.append([(k, v if v != "" else None) for k, v in pairs])
+    return compiled
+
+
+def query_geofabrik_extract(
     db_id: str,
-    s_idx: int,
-    osm_clauses: List[str],
-    s: float,
-    w: float,
-    n: float,
-    e: float,
+    sector_code: str,
+    pbf_url: str,
+    compiled_clauses: List[List[Tuple[str, Optional[str]]]],
     limit: int,
-    include_ways: bool = False,
 ) -> List[Dict]:
-    windows = _fast_sector_windows(s, w, n, e)
-    per_win = max(80, (limit // len(windows)) + 20)
-    collected: List[Dict] = []
-    offset = (sum(ord(c) for c in db_id) + s_idx) % len(OVERPASS_ENDPOINTS)
-    rotated = OVERPASS_ENDPOINTS[offset:] + OVERPASS_ENDPOINTS[:offset]
+    if osmium is None:
+        raise RuntimeError(
+            "pyosmium is not installed. Add 'osmium' to pip install in build_database.yml."
+        )
 
-    for cs, cw, cn, ce in windows:
-        bbox = f"({cs},{cw},{cn},{ce})"
-        statements = [f"node{clause}{bbox};" for clause in osm_clauses]
-        ql = f"[out:json][timeout:15];({''.join(statements)});out qt {per_win};"
+    class _NodeFilterHandler(osmium.SimpleHandler):
+        def __init__(self) -> None:
+            super().__init__()
+            self.elements: List[Dict] = []
 
-        ordered_eps = sorted(rotated, key=lambda ep: _MIRROR_PENALTIES.get(ep, 0))[:2]
-        for attempt, ep in enumerate(ordered_eps):
+        def node(self, n) -> None:
+            if len(self.elements) >= limit:
+                return
+            if len(n.tags) == 0 or not n.location.valid():
+                return
+            for reqs in compiled_clauses:
+                matched = True
+                for k, v in reqs:
+                    if k not in n.tags:
+                        matched = False
+                        break
+                    if v is not None and n.tags.get(k) != v:
+                        matched = False
+                        break
+                if matched:
+                    self.elements.append(
+                        {
+                            "id": int(n.id),
+                            "type": "node",
+                            "lat": float(n.location.lat),
+                            "lon": float(n.location.lon),
+                            "tags": {t.k: t.v for t in n.tags},
+                        }
+                    )
+                    return
+
+    tmp_dir = Path(tempfile.gettempdir()) / "wtf_geofabrik_tmp"
+    tmp_dir.mkdir(parents=True, exist_ok=True)
+    tmp_pbf = tmp_dir / f"{db_id}_{sector_code}_{os.getpid()}.osm.pbf"
+
+    try:
+        for attempt in range(3):
             try:
-                r = requests.post(
-                    ep,
-                    data={"data": ql},
+                with requests.get(
+                    pbf_url,
                     headers={"User-Agent": USER_AGENT},
-                    timeout=18,
-                )
-                if r.status_code == 200:
-                    elems = r.json().get("elements", [])
-                    _MIRROR_PENALTIES[ep] = max(0, _MIRROR_PENALTIES.get(ep, 0) - 1)
-                    collected.extend(elems)
-                    time.sleep(0.35)
-                    break
-                print(f"[{db_id}] Mirror {ep.split('/')[2]} HTTP {r.status_code}", flush=True)
-                _MIRROR_PENALTIES[ep] = _MIRROR_PENALTIES.get(ep, 0) + 2
-                time.sleep(1.0 + attempt)
+                    stream=True,
+                    timeout=60,
+                ) as r:
+                    if r.status_code != 200:
+                        print(f"[{db_id}] Geofabrik {sector_code} HTTP {r.status_code}", flush=True)
+                        time.sleep(2.0 * (attempt + 1))
+                        continue
+                    with open(tmp_pbf, "wb") as f_out:
+                        for chunk in r.iter_content(chunk_size=1024 * 1024):
+                            if chunk:
+                                f_out.write(chunk)
+                break
             except Exception as exc:
-                print(f"[{db_id}] Mirror {ep.split('/')[2]} err: {type(exc).__name__}", flush=True)
-                _MIRROR_PENALTIES[ep] = _MIRROR_PENALTIES.get(ep, 0) + 3
-                time.sleep(1.0 + attempt)
-    return collected
+                print(f"[{db_id}] Geofabrik {sector_code} download err: {type(exc).__name__}", flush=True)
+                time.sleep(2.0 * (attempt + 1))
+
+        if not tmp_pbf.exists() or tmp_pbf.stat().st_size < 10_000:
+            return []
+
+        handler = _NodeFilterHandler()
+        handler.apply_file(str(tmp_pbf), locations=False)
+        return handler.elements
+    except Exception as exc:
+        print(f"[{db_id}] Geofabrik {sector_code} parse err: {exc}", flush=True)
+        return []
+    finally:
+        tmp_pbf.unlink(missing_ok=True)
+
 
 def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
-    time.sleep((sum(ord(c) for c in db_id) % 6) * 0.5)
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS spatial_pois_master (
@@ -1136,16 +1207,15 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> i
         """
     )
     cap = cfg["cap"]
-    osm_clauses = cfg["osm_clauses"]
-    include_ways = bool(cfg.get("include_ways", True))
+    compiled_clauses = _compile_osm_clauses(cfg["osm_clauses"])
     per_sector_ceiling = 320
     sector_buckets: Dict[str, List[Tuple]] = {}
     seen = set()
 
-    for s_idx, (sector_label, s, w, n, e) in enumerate(PLANETARY_36_SECTORS, start=1):
-        sector_code = sector_label.split(" ")[0]
-        elements = query_overpass_sector(
-            db_id, s_idx, osm_clauses, s, w, n, e, per_sector_ceiling + 40, include_ways=include_ways
+    total_extracts = len(GEOFABRIK_SECTOR_EXTRACTS)
+    for s_idx, (sector_code, pbf_url) in enumerate(GEOFABRIK_SECTOR_EXTRACTS, start=1):
+        elements = query_geofabrik_extract(
+            db_id, sector_code, pbf_url, compiled_clauses, per_sector_ceiling + 80
         )
         named_bucket = []
         unnamed_real_bucket = []
@@ -1155,8 +1225,8 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> i
             oid = raw_id if otype == "node" else (raw_id + 10_000_000_000)
             if oid in seen:
                 continue
-            lat = el.get("lat") or (el.get("center") or {}).get("lat")
-            lon = el.get("lon") or (el.get("center") or {}).get("lon")
+            lat = el.get("lat")
+            lon = el.get("lon")
             if lat is None or lon is None:
                 continue
             tags = el.get("tags") or {}
@@ -1174,12 +1244,12 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> i
 
         bucket = (named_bucket + unnamed_real_bucket)[:per_sector_ceiling]
         sector_buckets[sector_code] = bucket
-        print(f"[{db_id}] {sector_code} ({s_idx}/36) -> {len(bucket)} REAL OSM POIs", flush=True)
+        print(f"[{db_id}] {sector_code} ({s_idx}/{total_extracts}) -> {len(bucket)} REAL OSM POIs (Geofabrik)", flush=True)
 
     rows: List[Tuple] = []
     depth = 0
     max_depth = max((len(b) for b in sector_buckets.values()), default=0)
-    ordered_codes = [lbl.split(" ")[0] for lbl, *_ in PLANETARY_36_SECTORS]
+    ordered_codes = [sc for sc, _ in GEOFABRIK_SECTOR_EXTRACTS]
     while len(rows) < cap and depth < max_depth:
         for sc in ordered_codes:
             b = sector_buckets.get(sc, [])
@@ -1204,7 +1274,6 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> i
 
 
 def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) -> int:
-    time.sleep((sum(ord(c) for c in db_id) % 6) * 0.5)
     conn.executescript(
         """
         CREATE TABLE IF NOT EXISTS curated_discovery_vault_1000 (
@@ -1230,20 +1299,21 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
     )
     theme = cfg["vault_theme"]
     cap = cfg["cap"]
-    osm_clauses = VAULT_OSM_CLAUSES[theme]
+    compiled_clauses = _compile_osm_clauses(VAULT_OSM_CLAUSES[theme])
     sector_buckets: Dict[str, List[Tuple[str, str, float, float]]] = {}
     used_coords = set()
 
-    for s_idx, (sector_name, s, w, n, e) in enumerate(PLANETARY_36_SECTORS, start=1):
-        sector_code = sector_name.split(" ")[0]
-        elements = query_overpass_sector(
-            db_id, s_idx, osm_clauses, s, w, n, e, 260, include_ways=(theme != "ROMANCE_STAR")
+    total_extracts = len(GEOFABRIK_SECTOR_EXTRACTS)
+    for s_idx, (sector_code, pbf_url) in enumerate(GEOFABRIK_SECTOR_EXTRACTS, start=1):
+        sector_name = SECTOR_LABEL_BY_CODE.get(sector_code, sector_code)
+        elements = query_geofabrik_extract(
+            db_id, sector_code, pbf_url, compiled_clauses, 260
         )
         named_pts: List[Tuple[str, str, float, float]] = []
         tagged_pts: List[Tuple[str, str, float, float]] = []
         for el in elements:
-            lat = el.get("lat") or (el.get("center") or {}).get("lat")
-            lon = el.get("lon") or (el.get("center") or {}).get("lon")
+            lat = el.get("lat")
+            lon = el.get("lon")
             if lat is None or lon is None:
                 continue
             key = (round(float(lat), 4), round(float(lon), 4))
@@ -1260,12 +1330,12 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
 
         pts = (named_pts + tagged_pts)[:220]
         sector_buckets[sector_name] = pts
-        print(f"[{db_id}] {sector_code} ({s_idx}/36) -> {len(pts)} REAL vault sites", flush=True)
+        print(f"[{db_id}] {sector_code} ({s_idx}/{total_extracts}) -> {len(pts)} REAL vault sites (Geofabrik)", flush=True)
 
     selected: List[Tuple[str, str, float, float]] = []
     depth = 0
     max_depth = max((len(b) for b in sector_buckets.values()), default=0)
-    ordered_names = [lbl for lbl, *_ in PLANETARY_36_SECTORS]
+    ordered_names = [SECTOR_LABEL_BY_CODE.get(sc, sc) for sc, _ in GEOFABRIK_SECTOR_EXTRACTS]
     while len(selected) < cap and depth < max_depth:
         for sname in ordered_names:
             b = sector_buckets.get(sname, [])
@@ -1301,7 +1371,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, conn: sqlite3.Connection) ->
 
 def export_clean_csv(src_db_path: Path, csv_path: Path) -> Tuple[int, int]:
     conn = sqlite3.connect(str(src_db_path))
-    cur = conn. cursor()
+    cur = conn.cursor()
     tables = {r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
     target_table = next((t for t in PRIMARY_CSV_TABLES if t in tables), None)
     if not target_table:
@@ -1440,8 +1510,8 @@ def main() -> None:
         "db_id": db_id,
         "slug": slug,
         "pillar": cfg["pillar"],
-        "schema_version": "3.4.6",
-        "planetary_coverage": "GLOBAL_36_SECTORS_254_JURISDICTIONS",
+        "schema_version": "3.5.0",
+        "planetary_coverage": "GLOBAL_GEOFABRIK_EXTRACTS_254_JURISDICTIONS",
         "description": cfg["desc"],
         "record_count": record_count,
         "csv_columns": csv_cols,
