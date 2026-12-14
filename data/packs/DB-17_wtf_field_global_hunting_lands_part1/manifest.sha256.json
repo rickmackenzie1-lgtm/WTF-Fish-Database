@@ -1,0 +1,30 @@
+{
+  "db_id": "DB-17",
+  "slug": "wtf_field_global_hunting_lands_part1",
+  "batch_mode": "part1",
+  "pillar": "FIELD",
+  "schema_version": "3.6.0",
+  "planetary_coverage": "GLOBAL_GEOFABRIK_EXTRACTS_254_JURISDICTIONS",
+  "description": "Planetary Protected Areas, National Parks, Public Reserves & Boundary Waypoints across Global Sectors",
+  "record_count": 260,
+  "csv_columns": 8,
+  "offline_150x150_webp_thumbnails": false,
+  "total_stage_thumbnails": 0,
+  "juvenile_larval_and_phase_thumbnails": 0,
+  "built_at_utc": "2026-12-14T02:50:08Z",
+  "artifacts": {
+    "wtf_field_global_hunting_lands_part1.db.gz": {
+      "sha256": "f5853c0b13b989ca74884a39b946ef084bfdc42a4099cb51200d212a31583574",
+      "bytes": 51628
+    },
+    "wtf_field_global_hunting_lands_part1.sql.gz": {
+      "sha256": "5cff73dbbce93946e365b806d37b2e22a176fc0b6374d996c0f4dcab6820afed",
+      "bytes": 73608
+    },
+    "wtf_field_global_hunting_lands_part1.csv": {
+      "sha256": "49ea66fb7347f81c840d8dc8d29950d8791e31750c8f4d945eb5093ddeea859a",
+      "bytes": 58944,
+      "rows": 260
+    }
+  }
+}
