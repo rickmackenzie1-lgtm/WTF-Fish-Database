@@ -4,18 +4,18 @@ on:
   workflow_dispatch:
     inputs:
       run_mode:
-        description: "Select build scope (repair_14, all_28, or single_pack)"
+        description: "Which packs to build"
         required: true
         default: "repair_14"
         type: choice
         options:
           - repair_14
-          - all_28
           - single_pack
+          - all_28
       single_db_id:
-        description: "If single_pack is selected, enter DB-01 .. DB-28"
+        description: "Single pack ID (only used if run_mode is single_pack, e.g. DB-08)"
         required: false
-        default: "DB-12"
+        default: "DB-08"
         type: string
 
 permissions:
@@ -24,11 +24,10 @@ permissions:
 jobs:
   select-matrix:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     outputs:
       db_list: ${{ steps.set-matrix.outputs.db_list }}
     steps:
-      - name: Compute target DB pack list
+      - name: Select database matrix
         id: set-matrix
         run: |
           MODE="${{ inputs.run_mode }}"
@@ -60,7 +59,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: "pip"
 
       - name: Install Python dependencies
         run: |
@@ -114,7 +112,7 @@ jobs:
       - name: Unpack all available .db.gz files into ready SQLite .db bundle
         run: |
           python3 - << 'EOF'
-          import gzip, json, shutil
+          import gzip, shutil
           from pathlib import Path
 
           packs_root = Path("data/packs")
@@ -123,40 +121,29 @@ jobs:
           ready_dbs.mkdir(parents=True, exist_ok=True)
           ready_csvs.mkdir(parents=True, exist_ok=True)
 
-          summary = []
           for gz_path in sorted(packs_root.glob("DB-*/*.db.gz")):
-              db_prefix = gz_path.parent.name.split("_")[0]
-              out_db_name = f"{db_prefix}_{gz_path.name[:-3]}"
-              out_db_path = ready_dbs / out_db_name
-              with gzip.open(gz_path, "rb") as f_in, open(out_db_path, "wb") as f_out:
+              out_db = ready_dbs / gz_path.name[:-3]
+              with gzip.open(gz_path, "rb") as f_in, open(out_db, "wb") as f_out:
                   shutil.copyfileobj(f_in, f_out)
 
-              for csv_file in gz_path.parent.glob("*.csv"):
-                  shutil.copy2(csv_file, ready_csvs / f"{db_prefix}_{csv_file.name}")
+          for csv_path in sorted(packs_root.glob("DB-*/*.csv")):
+              shutil.copy2(csv_path, ready_csvs / csv_path.name)
 
-              manifest_file = gz_path.parent / "manifest.sha256.json"
-              meta = json.loads(manifest_file.read_text(encoding="utf-8")) if manifest_file.exists() else {}
-              summary.append({
-                  "db_id": db_prefix,
-                  "sqlite_file": out_db_name,
-                  "size_mb": round(out_db_path.stat().st_size / (1024 * 1024), 2),
-                  "records": meta.get("record_count", 0),
-              })
-
-          (ready_dbs / "MASTER_BUNDLE_SUMMARY.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-          print(f"Bundled {len(summary)} ready-to-use SQLite .db files.")
+          print(f"Unpacked {len(list(ready_dbs.glob('*.db')))} SQLite DBs and {len(list(ready_csvs.glob('*.csv')))} CSVs.")
           EOF
 
-      - name: Upload All Ready SQLite .db Files
+      - name: Upload ready SQLite DB bundle
         uses: actions/upload-artifact@v4
         with:
-          name: WTF-All-28-Ready-SQLite-DB-Files
-          path: dist/WTF_Ready_SQLite_DBs/*
+          name: WTF-Ready-SQLite-DBs
+          path: dist/WTF_Ready_SQLite_DBs/*.db
+          if-no-files-found: warn
           retention-days: 30
 
-      - name: Upload All Clean UTF-8 CSV Exports
+      - name: Upload ready CSV bundle
         uses: actions/upload-artifact@v4
         with:
-          name: WTF-All-28-Clean-CSV-Files
-          path: dist/WTF_Ready_CSVs/*
+          name: WTF-Ready-CSVs
+          path: dist/WTF_Ready_CSVs/*.csv
+          if-no-files-found: warn
           retention-days: 30
