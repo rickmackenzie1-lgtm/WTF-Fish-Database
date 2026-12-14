@@ -1,0 +1,11 @@
+poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11503583932,way,SEC-04,WATER,Vesturvör,leisure:marina,64.150802,-22.003127,"{""leisure"": ""marina"", ""name"": ""Vesturvör"", ""seamark:harbour:category"": ""marina"", ""seamark:type"": ""harbour""}"
+11503583930,way,SEC-04,WATER,Slipway (SEC-04),leisure:slipway,64.158037,-21.937281,"{""highway"": ""service"", ""leisure"": ""slipway"", ""service"": ""slipway""}"
+11503583931,way,SEC-04,WATER,Marina (SEC-04),leisure:marina,64.157996,-21.937183,"{""leisure"": ""marina"", ""seamark:harbour:category"": ""marina"", ""seamark:type"": ""harbour""}"
+11503583935,way,SEC-04,WATER,Marina (SEC-04),leisure:marina,64.060658,-21.98017,"{""leisure"": ""marina"", ""seamark:harbour:category"": ""marina"", ""seamark:type"": ""harbour""}"
+11518637548,way,SEC-04,WATER,Slipway (SEC-04),leisure:slipway,64.188536,-21.227172,"{""leisure"": ""slipway""}"
+11518637549,way,SEC-04,WATER,Slipway (SEC-04),leisure:slipway,64.187635,-21.226426,"{""highway"": ""service"", ""leisure"": ""slipway"", ""service"": ""slipway""}"
+11569705956,way,SEC-04,WATER,Marina (SEC-04),leisure:marina,65.825414,-20.314725,"{""leisure"": ""marina"", ""seamark:harbour:category"": ""marina"", ""seamark:type"": ""harbour""}"
+11578242036,way,SEC-04,WATER,Reef (SEC-04),natural:reef,64.285233,-21.841272,"{""natural"": ""reef""}"
+11580174778,way,SEC-04,WATER,Marina (SEC-04),leisure:marina,65.484569,-22.391574,"{""leisure"": ""marina"", ""seamark:harbour:category"": ""marina"", ""seamark:type"": ""harbour""}"
+11582366951,way,SEC-04,WATER,Reef (SEC-04),natural:reef,63.416803,-20.260671,"{""natural"": ""reef"", ""reef"": ""rock""}"
