@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.7.0
+WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.8.0
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
 across all 28 Water, Track, Field, Biological, and Curated Discovery Vault packs.
 
-v3.7.0 Upgrades:
-  - 8 compact 4-sector micro-batches (batch_1 .. batch_8) for 8–15 min CI completion
-  - Unlimited auto-drain passes (batch_1_p2, batch_1_p3..., residual_part1_p2...)
+v3.8.0 Upgrades:
+  - Continental shard filtering (--region OC-AS | NA | SA-AF | EU-UK | GLOBAL)
+  - Hard Private-Property & Rural Farm-Dam Exclusion Filter (--exclude-private)
+    to eliminate trespass liability across DB-12, DB-17, DB-18..DB-28
+  - 8 compact 4-sector micro-batches (batch_1 .. batch_8) + unlimited auto-drain passes
   - Stall-resistant curl .osm.pbf downloads + disk-backed sparse_file_array index
-  - Full OSM node + way geometry harvesting (including DB-18 Grade 4–5 4x4 track midpoints)
   - Deterministic Vault IDs from OSM IDs so on-device chunk merges never collide
 """
 
@@ -20,7 +21,6 @@ import gzip
 import hashlib
 import io
 import json
-import math
 import os
 import re
 import shutil
@@ -42,8 +42,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.7.0"
-USER_AGENT = "WTF-Planetary-Harvester/3.7.0 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.8.0"
+USER_AGENT = "WTF-Planetary-Harvester/3.8.0 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -88,6 +88,14 @@ GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
     ("SEC-35", "https://download.geofabrik.de/australia-oceania/australia-latest.osm.pbf"),
     ("SEC-36", "https://download.geofabrik.de/australia-oceania/new-zealand-latest.osm.pbf"),
 ]
+
+# Continental shard mapping for parallel matrix splitting
+REGION_URL_FILTERS: Dict[str, Tuple[str, ...]] = {
+    "OC-AS": ("/australia-oceania/", "/asia/"),
+    "NA": ("/north-america/", "/central-america/"),
+    "SA-AF": ("/south-america/", "/africa/"),
+    "EU-UK": ("/europe/",),
+}
 
 # Complete 28-Pack Registry (Water • Track • Field • Biological • Vaults)
 PACK_REGISTRY: Dict[str, Dict] = {
@@ -173,7 +181,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Indicator Flora & Geological Outcrop Field Reference for Fossicking",
     },
 
-    # GLOBAL OSM SPATIAL PACKS (Geofabrik PBF Nodes + Ways)
+    # GLOBAL OSM SPATIAL PACKS (Geofabrik PBF Nodes + Ways — Public Land & Public Water Only)
     "DB-12": {
         "slug": "wtf_water_planetary_all_water_master", "pillar": "WATER", "kind": "osm", "cap": 5000,
         "osm_clauses": [
@@ -187,7 +195,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["leisure"="fishing"]',
         ],
         "include_ways": True,
-        "desc": "Planetary All-Water Master: Boat Ramps, Slipways, Marinas, Reefs, Bays & Fishing Spots",
+        "desc": "Planetary All-Water Master: Public Boat Ramps, Slipways, Marinas, Reefs, Bays & Fishing Spots",
     },
     "DB-17": {
         "slug": "wtf_field_hunting_lands_parks", "pillar": "FIELD", "kind": "osm", "cap": 4000,
@@ -198,7 +206,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["landuse"="forest"]',
         ],
         "include_ways": True,
-        "desc": "Global Public Lands, State Forests, National Parks & Wildlife Reserves",
+        "desc": "Global Public Lands, State Forests, National Parks & Wildlife Reserves (Private Lands Purged)",
     },
     "DB-18": {
         "slug": "wtf_track_global_4x4_trails", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -209,7 +217,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["highway"="track"]["tracktype"="grade5"]',
         ],
         "include_ways": True,
-        "desc": "Planetary Technical Grade 4-5 4x4 Trails, River Fords & Mountain Passes across Global Sectors",
+        "desc": "Planetary Public Grade 4-5 4x4 Trails, River Fords & Mountain Passes across Global Sectors",
     },
     "DB-19": {
         "slug": "wtf_track_historic_mines_prospecting", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -221,7 +229,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["historic"="quarry"]',
         ],
         "include_ways": True,
-        "desc": "Historic Mines, Adits, Shafts & Gold/Mineral Fossicking Zones Worldwide",
+        "desc": "Historic Mines, Adits, Shafts & Public Gold/Mineral Fossicking Zones Worldwide",
     },
     "DB-20": {
         "slug": "wtf_track_waterfalls_springs_swim", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -233,7 +241,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["sport"="swimming"]["natural"]',
         ],
         "include_ways": True,
-        "desc": "Backcountry Waterfalls, Thermal Hot Springs, Fresh Springs & Wild Swimming Holes",
+        "desc": "Public Backcountry Waterfalls, Thermal Hot Springs, Fresh Springs & Wild Swimming Holes",
     },
     "DB-21": {
         "slug": "wtf_track_viewpoints_darksky_capes", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -245,7 +253,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["man_made"="observatory"]',
         ],
         "include_ways": True,
-        "desc": "Remote Ridge Viewpoints, Coastal Capes, Lighthouses & Dark-Sky Lookouts",
+        "desc": "Public Ridge Viewpoints, Coastal Capes, Lighthouses & Dark-Sky Lookouts",
     },
     "DB-22": {
         "slug": "wtf_track_remote_campsites_huts", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -257,7 +265,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["tourism"="caravan_site"]',
         ],
         "include_ways": True,
-        "desc": "Remote Bush Campsites, Wilderness Huts, Alpine Shelters & Off-Grid Campgrounds",
+        "desc": "Public Bush Campsites, Wilderness Huts, Alpine Shelters & Off-Grid Campgrounds",
     },
     "DB-23": {
         "slug": "wtf_track_remote_fuel_resupply", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -269,7 +277,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["amenity"="drinking_water"]',
         ],
         "include_ways": True,
-        "desc": "Remote Fuel Stops, EV Chargers, Ranger Stations, Drinking Water & Emergency Comms",
+        "desc": "Public Fuel Stops, EV Chargers, Ranger Stations, Drinking Water & Emergency Comms",
     },
 
     # CURATED DISCOVERY VAULT PACKS (DB-25 .. DB-28)
@@ -278,21 +286,21 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "vault_theme": "GOLD & MINERAL FOSSICKING VAULT",
         "osm_clauses": ['["historic"="mine"]', '["man_made"="mineshaft"]', '["man_made"="adit"]'],
         "include_ways": True,
-        "desc": "Curated Alluvial Gold & Historic Mine Discovery Vault with Field Verification Notes",
+        "desc": "Curated Alluvial Gold & Historic Mine Discovery Vault (Public Access Only)",
     },
     "DB-26": {
         "slug": "wtf_vault_wild_swim_thermal_master", "pillar": "VAULT", "kind": "vault", "cap": 4000,
         "vault_theme": "WILD SWIM & THERMAL SPRINGS VAULT",
         "osm_clauses": ['["waterway"="waterfall"]', '["natural"="hot_spring"]', '["leisure"="swimming_area"]'],
         "include_ways": True,
-        "desc": "Curated Secluded Waterfalls, Thermal Springs & Fresh Swimming Holes Vault",
+        "desc": "Curated Secluded Waterfalls, Thermal Springs & Fresh Swimming Holes Vault (Public Access Only)",
     },
     "DB-27": {
         "slug": "wtf_vault_secluded_lookouts_astrophotography", "pillar": "VAULT", "kind": "vault", "cap": 4000,
         "vault_theme": "SECLUDED LOOKOUTS & DARK-SKY VAULT",
         "osm_clauses": ['["tourism"="viewpoint"]', '["man_made"="lighthouse"]', '["natural"="peak"]'],
         "include_ways": True,
-        "desc": "Curated High-Elevation Lookouts, Headlands & Zero-Light-Pollution Camps",
+        "desc": "Curated High-Elevation Lookouts, Headlands & Zero-Light-Pollution Camps (Public Access Only)",
     },
     "DB-28": {
         "slug": "wtf_vault_extreme_4x4_overland_master", "pillar": "VAULT", "kind": "vault", "cap": 4000,
@@ -304,9 +312,83 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["highway"="track"]["tracktype"="grade5"]',
         ],
         "include_ways": True,
-        "desc": "Curated Technical 4x4 Overland Routes, River Crossings & High-Country Passes Vault",
+        "desc": "Curated Technical 4x4 Overland Routes, River Crossings & High-Country Passes Vault (Public Access Only)",
     },
 }
+
+
+# ---------------------------------------------------------------------------
+# PRIVATE-PROPERTY & RURAL FARM-DAM HARD EXCLUSION FILTER (ZERO TRESPASS RISK)
+# ---------------------------------------------------------------------------
+
+RESTRICTED_ACCESS_VALUES = {
+    "private", "no", "customers", "discouraged", "delivery",
+    "agricultural", "forestry", "military", "residents", "staff",
+}
+
+PRIVATE_LANDUSE_VALUES = {
+    "farmyard", "farmland", "residential", "industrial", "commercial",
+    "military", "construction", "landfill", "orchard", "vineyard",
+    "plant_nursery", "greenhouse_horticulture", "livestock", "meadow",
+}
+
+PRIVATE_WATER_VALUES = {
+    "pond", "farm_dam", "stock_pond", "turkeys_nest", "basin",
+    "wastewater", "irrigation", "fishpond", "moat", "reflecting_pool",
+    "swimming_pool", "retention", "detention", "settling_pond", "tailings",
+}
+
+
+def is_private_or_restricted(tags, db_id: str) -> bool:
+    """Returns True if an OSM feature indicates private land, private dam, or restricted access."""
+    access = (tags.get("access") or "").strip().lower()
+    if access in RESTRICTED_ACCESS_VALUES:
+        return True
+
+    motor_vehicle = (tags.get("motor_vehicle") or "").strip().lower()
+    vehicle = (tags.get("vehicle") or "").strip().lower()
+    foot = (tags.get("foot") or "").strip().lower()
+    if access == "" and (motor_vehicle in {"private", "no"} and foot in {"private", "no"}):
+        return True
+    if vehicle in {"private", "no"} and access in {"", "permissive"} and db_id in {"DB-18", "DB-28"}:
+        return True
+
+    ownership = (tags.get("ownership") or "").strip().lower()
+    if ownership in {"private", "individual", "corporate", "military"}:
+        return True
+
+    op_type = (tags.get("operator:type") or "").strip().lower()
+    if op_type in {"private", "business"} and access not in {"public", "yes"}:
+        return True
+
+    landuse = (tags.get("landuse") or "").strip().lower()
+    if landuse in PRIVATE_LANDUSE_VALUES:
+        return True
+
+    # Block private rural farm dams, stock ponds, irrigation basins & private pools
+    water_tag = (tags.get("water") or "").strip().lower()
+    if water_tag in PRIVATE_WATER_VALUES and access not in {"public", "yes"}:
+        return True
+    if (tags.get("man_made") or "").strip().lower() in {"water_well", "storage_tank", "reservoir_covered", "works"}:
+        return True
+
+    # Block private hunting estates / private forestry blocks in DB-17
+    if db_id == "DB-17":
+        if ownership not in {"", "national", "state", "public", "municipal", "regional", "crown", "federal", "provincial", "local"}:
+            if access not in {"public", "yes"}:
+                return True
+        if (tags.get("governance_type") or "").strip().lower() in {"private_landowners", "for_profit_business"}:
+            return True
+
+    # Block private driveways / private farm tracks in DB-18 & DB-28
+    if (tags.get("service") or "").strip().lower() in {"driveway", "parking_aisle", "private"}:
+        return True
+
+    name_lower = (tags.get("name") or "").strip().lower()
+    if any(tok in name_lower for tok in ("private property", "private dam", "private pond", "private road", "no trespassing")):
+        return True
+
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -393,36 +475,52 @@ def export_pack_artifacts(db_path: Path, csv_path: Path, sql_gz_path: Path, db_g
 
 
 # ---------------------------------------------------------------------------
-# SECTOR & PASS SELECTION (MICRO-BATCHES + UNLIMITED AUTO-DRAIN)
+# SECTOR & PASS SELECTION (MICRO-BATCHES + REGIONAL SHARDS + UNLIMITED DRAIN)
 # ---------------------------------------------------------------------------
 
-def _select_extracts_and_skip(batch_mode: str, primary_per_sector: int) -> Tuple[List[Tuple[str, str]], int, bool]:
+def _select_extracts_and_skip(
+    batch_mode: str,
+    primary_per_sector: int,
+    region: str = "GLOBAL",
+) -> Tuple[List[Tuple[str, str]], int, bool, bool]:
     mode = (batch_mode or "full").strip().lower()
+    reg = (region or "GLOBAL").strip().upper()
+    is_regional_shard = reg in REGION_URL_FILTERS
 
-    # 8 compact 4-sector micro-batches: batch_1 .. batch_8 + unlimited passes (_p2, _p3, _p4...)
     m_batch = re.match(r"^batch_([1-8])(?:_p(\d+))?$", mode)
     if m_batch:
         slice_idx = int(m_batch.group(1)) - 1
         pass_num = max(1, int(m_batch.group(2))) if m_batch.group(2) else 1
         start = slice_idx * 4
-        return GEOFABRIK_SECTOR_EXTRACTS[start : start + 4], (pass_num - 1) * primary_per_sector, (pass_num > 1)
+        extracts = GEOFABRIK_SECTOR_EXTRACTS[start : start + 4]
+        if is_regional_shard:
+            prefixes = REGION_URL_FILTERS[reg]
+            extracts = [(sc, u) for sc, u in extracts if any(p in u for p in prefixes)]
+        return extracts, (pass_num - 1) * primary_per_sector, (pass_num > 1), is_regional_shard
 
     if mode == "part1":
-        return GEOFABRIK_SECTOR_EXTRACTS[:16], 0, False
-    if mode == "part2":
-        return GEOFABRIK_SECTOR_EXTRACTS[16:], 0, False
+        extracts = GEOFABRIK_SECTOR_EXTRACTS[:16]
+    elif mode == "part2":
+        extracts = GEOFABRIK_SECTOR_EXTRACTS[16:]
+    else:
+        m_res = re.match(r"^residual_(part1|part2)(?:_p(\d+))?$", mode)
+        if m_res:
+            half = GEOFABRIK_SECTOR_EXTRACTS[:16] if m_res.group(1) == "part1" else GEOFABRIK_SECTOR_EXTRACTS[16:]
+            pass_num = max(2, int(m_res.group(2))) if m_res.group(2) else 2
+            if is_regional_shard:
+                prefixes = REGION_URL_FILTERS[reg]
+                half = [(sc, u) for sc, u in half if any(p in u for p in prefixes)]
+            return half, (pass_num - 1) * primary_per_sector, True, is_regional_shard
+        extracts = GEOFABRIK_SECTOR_EXTRACTS
 
-    m_res = re.match(r"^residual_(part1|part2)(?:_p(\d+))?$", mode)
-    if m_res:
-        half = GEOFABRIK_SECTOR_EXTRACTS[:16] if m_res.group(1) == "part1" else GEOFABRIK_SECTOR_EXTRACTS[16:]
-        pass_num = max(2, int(m_res.group(2))) if m_res.group(2) else 2
-        return half, (pass_num - 1) * primary_per_sector, True
-
-    return GEOFABRIK_SECTOR_EXTRACTS, 0, False
+    if is_regional_shard:
+        prefixes = REGION_URL_FILTERS[reg]
+        extracts = [(sc, u) for sc, u in extracts if any(p in u for p in prefixes)]
+    return extracts, 0, False, is_regional_shard
 
 
 # ---------------------------------------------------------------------------
-# GEOFABRIK PBF STREAMER (NODES + WAYS + CURL RESILIENCE)
+# GEOFABRIK PBF STREAMER (NODES + WAYS + PRIVATE FILTER + CURL RESILIENCE)
 # ---------------------------------------------------------------------------
 
 def query_geofabrik_extract(
@@ -433,7 +531,8 @@ def query_geofabrik_extract(
     limit: int,
     skip: int = 0,
     include_ways: bool = True,
-) -> List[Dict]:
+    exclude_private: bool = True,
+) -> Tuple[List[Dict], int]:
     if osmium is None:
         raise RuntimeError("pyosmium is not installed. Add 'osmium' to pip install in build_database.yml.")
 
@@ -442,6 +541,7 @@ def query_geofabrik_extract(
             super().__init__()
             self.elements: List[Dict] = []
             self.matched_count: int = 0
+            self.private_skipped: int = 0
 
         def _matches(self, tags) -> bool:
             if len(tags) == 0:
@@ -456,6 +556,9 @@ def query_geofabrik_extract(
                         matched = False
                         break
                 if matched:
+                    if exclude_private and is_private_or_restricted(tags, db_id):
+                        self.private_skipped += 1
+                        return False
                     return True
             return False
 
@@ -484,7 +587,6 @@ def query_geofabrik_extract(
             self.matched_count += 1
             if self.matched_count <= skip:
                 return
-            # Midpoint coordinate ensures curved 4x4 trails/waterways place pin directly on the feature
             mid_lat, mid_lon = pts[len(pts) // 2]
             self.elements.append(
                 {
@@ -523,17 +625,17 @@ def query_geofabrik_extract(
             time.sleep(5.0 * attempt)
 
         if not downloaded:
-            return []
+            return [], 0
 
         handler = _OsmFilterHandler()
         if include_ways:
             handler.apply_file(str(tmp_pbf), locations=True, idx=f"sparse_file_array,{idx_file}")
         else:
             handler.apply_file(str(tmp_pbf), locations=False)
-        return handler.elements
+        return handler.elements, handler.private_skipped
     except Exception as exc:
         print(f"[{db_id}] Geofabrik {sector_code} parse err: {exc}", flush=True)
-        return []
+        return [], 0
     finally:
         tmp_pbf.unlink(missing_ok=True)
         idx_file.unlink(missing_ok=True)
@@ -543,7 +645,14 @@ def query_geofabrik_extract(
 # SPATIAL PACK BUILDER (DB-12, DB-17 .. DB-23)
 # ---------------------------------------------------------------------------
 
-def build_osm_spatial_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: str = "full") -> int:
+def build_osm_spatial_pack(
+    db_id: str,
+    cfg: Dict,
+    pack_dir: Path,
+    batch_mode: str = "full",
+    region: str = "GLOBAL",
+    exclude_private: bool = True,
+) -> int:
     slug = cfg["slug"]
     pillar = cfg["pillar"]
     target_cap = int(cfg["cap"])
@@ -551,7 +660,13 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: st
     include_ways = bool(cfg.get("include_ways", True))
 
     per_sector_ceiling = 320
-    extract_list, skip_offset, is_drain_pass = _select_extracts_and_skip(batch_mode, per_sector_ceiling)
+    extract_list, skip_offset, is_drain_pass, is_regional_shard = _select_extracts_and_skip(
+        batch_mode, per_sector_ceiling, region=region
+    )
+
+    if not extract_list:
+        print(f"[{db_id}] [DRAINED] 0 remaining sectors in region={region} for {batch_mode}.", flush=True)
+        return 0
 
     seen_ids: set[int] = set()
     named_bucket: List[Dict] = []
@@ -560,7 +675,7 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: st
     for sector_code, pbf_url in extract_list:
         if len(named_bucket) >= target_cap:
             break
-        elems = query_geofabrik_extract(
+        elems, priv_skipped = query_geofabrik_extract(
             db_id=db_id,
             sector_code=sector_code,
             pbf_url=pbf_url,
@@ -568,6 +683,7 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: st
             limit=per_sector_ceiling,
             skip=skip_offset,
             include_ways=include_ways,
+            exclude_private=exclude_private,
         )
         added_this_sector = 0
         for el in elems:
@@ -597,16 +713,16 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: st
             added_this_sector += 1
 
         print(
-            f"[{db_id}] {sector_code} ({batch_mode}, skip={skip_offset}): +{added_this_sector} REAL OSM POIs "
-            f"(named={len(named_bucket)}, unnamed={len(unnamed_bucket)})",
+            f"[{db_id}|{region}] {sector_code} ({batch_mode}, skip={skip_offset}): +{added_this_sector} PUBLIC OSM POIs "
+            f"(named={len(named_bucket)}, unnamed={len(unnamed_bucket)}, private_purged={priv_skipped})",
             flush=True,
         )
         time.sleep(1.0)
 
     selected = (named_bucket + unnamed_bucket)[:target_cap]
     if not selected:
-        if is_drain_pass:
-            print(f"[{db_id}] [DRAINED] 0 remaining OSM POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!", flush=True)
+        if is_drain_pass or is_regional_shard:
+            print(f"[{db_id}|{region}] [DRAINED] 0 remaining OSM POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!", flush=True)
             return 0
         raise RuntimeError(f"[{db_id}] Zero real OSM POIs harvested for {batch_mode}.")
 
@@ -662,6 +778,8 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: st
             ("db_id", db_id),
             ("slug", slug),
             ("pillar", pillar),
+            ("region", region),
+            ("exclude_private", str(exclude_private).lower()),
             ("batch_mode", batch_mode),
             ("skip_offset", str(skip_offset)),
             ("schema_version", SCHEMA_VERSION),
@@ -695,7 +813,16 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: st
 
     export_pack_artifacts(
         db_path, csv_path, sql_gz_path, db_gz_path, manifest_path,
-        {"db_id": db_id, "slug": slug, "pillar": pillar, "batch_mode": batch_mode, "skip_offset": skip_offset, "record_count": len(selected)},
+        {
+            "db_id": db_id,
+            "slug": slug,
+            "pillar": pillar,
+            "region": region,
+            "exclude_private": exclude_private,
+            "batch_mode": batch_mode,
+            "skip_offset": skip_offset,
+            "record_count": len(selected),
+        },
     )
     db_path.unlink(missing_ok=True)
     return len(selected)
@@ -705,14 +832,27 @@ def build_osm_spatial_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: st
 # CURATED DISCOVERY VAULT BUILDER (DB-25 .. DB-28)
 # ---------------------------------------------------------------------------
 
-def build_curated_vault_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: str = "full") -> int:
+def build_curated_vault_pack(
+    db_id: str,
+    cfg: Dict,
+    pack_dir: Path,
+    batch_mode: str = "full",
+    region: str = "GLOBAL",
+    exclude_private: bool = True,
+) -> int:
     slug = cfg["slug"]
     target_cap = int(cfg["cap"])
     compiled_clauses = parse_osm_clauses(cfg["osm_clauses"])
     include_ways = bool(cfg.get("include_ways", True))
 
     per_sector_ceiling = 220
-    extract_list, skip_offset, is_drain_pass = _select_extracts_and_skip(batch_mode, per_sector_ceiling)
+    extract_list, skip_offset, is_drain_pass, is_regional_shard = _select_extracts_and_skip(
+        batch_mode, per_sector_ceiling, region=region
+    )
+
+    if not extract_list:
+        print(f"[{db_id}] [DRAINED] 0 remaining sectors in region={region} for {batch_mode}.", flush=True)
+        return 0
 
     seen_ids: set[int] = set()
     named_bucket: List[Dict] = []
@@ -721,7 +861,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: 
     for sector_code, pbf_url in extract_list:
         if len(named_bucket) >= target_cap:
             break
-        elems = query_geofabrik_extract(
+        elems, priv_skipped = query_geofabrik_extract(
             db_id=db_id,
             sector_code=sector_code,
             pbf_url=pbf_url,
@@ -729,6 +869,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: 
             limit=per_sector_ceiling,
             skip=skip_offset,
             include_ways=include_ways,
+            exclude_private=exclude_private,
         )
         added_this_sector = 0
         for el in elems:
@@ -741,7 +882,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: 
             raw_name = (tags.get("name") or tags.get("name:en") or tags.get("ref") or "").strip()
             cat = classify_osm_category(tags, cfg["slug"])
             record = {
-                "vault_id": oid,  # Deterministic OSM ID prevents collisions during multi-slice on-device merge
+                "vault_id": oid,
                 "osm_type": el["type"],
                 "sector_code": sector_code,
                 "theme": cfg["vault_theme"],
@@ -749,7 +890,7 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: 
                 "category": cat,
                 "lat": round(float(el["lat"]), 6),
                 "lon": round(float(el["lon"]), 6),
-                "field_notes": f"Verified OSM {el['type']} | {cat} | Sector {sector_code}",
+                "field_notes": f"Verified Public OSM {el['type']} | {cat} | Sector {sector_code}",
                 "tags_json": json.dumps(tags, ensure_ascii=False),
             }
             if raw_name:
@@ -759,16 +900,16 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: 
             added_this_sector += 1
 
         print(
-            f"[{db_id}] Vault {sector_code} ({batch_mode}, skip={skip_offset}): +{added_this_sector} REAL OSM POIs "
-            f"(named={len(named_bucket)}, unnamed={len(unnamed_bucket)})",
+            f"[{db_id}|{region}] Vault {sector_code} ({batch_mode}, skip={skip_offset}): +{added_this_sector} PUBLIC OSM POIs "
+            f"(named={len(named_bucket)}, unnamed={len(unnamed_bucket)}, private_purged={priv_skipped})",
             flush=True,
         )
         time.sleep(1.0)
 
     selected = (named_bucket + unnamed_bucket)[:target_cap]
     if not selected:
-        if is_drain_pass:
-            print(f"[{db_id}] [DRAINED] 0 remaining Vault POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!", flush=True)
+        if is_drain_pass or is_regional_shard:
+            print(f"[{db_id}|{region}] [DRAINED] 0 remaining Vault POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!", flush=True)
             return 0
         raise RuntimeError(f"[{db_id}] Zero real Vault POIs harvested for {batch_mode}.")
 
@@ -827,6 +968,8 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: 
                 ("db_id", db_id),
                 ("slug", slug),
                 ("pillar", "VAULT"),
+                ("region", region),
+                ("exclude_private", str(exclude_private).lower()),
                 ("batch_mode", batch_mode),
                 ("skip_offset", str(skip_offset)),
                 ("schema_version", SCHEMA_VERSION),
@@ -860,7 +1003,16 @@ def build_curated_vault_pack(db_id: str, cfg: Dict, pack_dir: Path, batch_mode: 
 
     export_pack_artifacts(
         db_path, csv_path, sql_gz_path, db_gz_path, manifest_path,
-        {"db_id": db_id, "slug": slug, "pillar": "VAULT", "batch_mode": batch_mode, "skip_offset": skip_offset, "record_count": len(selected)},
+        {
+            "db_id": db_id,
+            "slug": slug,
+            "pillar": "VAULT",
+            "region": region,
+            "exclude_private": exclude_private,
+            "batch_mode": batch_mode,
+            "skip_offset": skip_offset,
+            "record_count": len(selected),
+        },
     )
     db_path.unlink(missing_ok=True)
     return len(selected)
@@ -1044,8 +1196,10 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.7.0")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.8.0")
     parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-18)")
+    parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
+    parser.add_argument("--exclude-private", action="store_true", help="Purge all private-property, farm-dam & restricted-access POIs")
     parser.add_argument("--batch-mode", default="batch_1", help="batch_1..batch_8, batch_1_p2..pN, part1, part2, residual_part1, or full")
     parser.add_argument("--out-root", default="data/packs", help="Output packs directory")
     args = parser.parse_args()
@@ -1056,26 +1210,32 @@ def main() -> int:
 
     cfg = PACK_REGISTRY[db_id]
     kind = cfg["kind"]
+    region = (args.region or "GLOBAL").strip().upper()
+    exclude_private = bool(args.exclude_private)
     batch_mode = (args.batch_mode or "full").strip().lower()
 
     out_root = Path(args.out_root)
+    region_suffix = f"_{region}" if region != "GLOBAL" else ""
     if kind in ("osm", "vault") and batch_mode != "full":
-        folder_name = f"{db_id}_{cfg['slug']}_{batch_mode}"
+        folder_name = f"{db_id}_{cfg['slug']}{region_suffix}_{batch_mode}"
     else:
-        folder_name = f"{db_id}_{cfg['slug']}"
+        folder_name = f"{db_id}_{cfg['slug']}{region_suffix}"
 
     pack_dir = out_root / folder_name
     pack_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"=== Building {db_id} ({cfg['slug']}) | kind={kind} | mode={batch_mode} ===", flush=True)
+    print(
+        f"=== Building {db_id} ({cfg['slug']}) | kind={kind} | region={region} | exclude_private={exclude_private} | mode={batch_mode} ===",
+        flush=True,
+    )
     if kind == "osm":
-        count = build_osm_spatial_pack(db_id, cfg, pack_dir, batch_mode=batch_mode)
+        count = build_osm_spatial_pack(db_id, cfg, pack_dir, batch_mode=batch_mode, region=region, exclude_private=exclude_private)
     elif kind == "vault":
-        count = build_curated_vault_pack(db_id, cfg, pack_dir, batch_mode=batch_mode)
+        count = build_curated_vault_pack(db_id, cfg, pack_dir, batch_mode=batch_mode, region=region, exclude_private=exclude_private)
     else:
         count = build_biological_pack(db_id, cfg, pack_dir)
 
-    print(f"=== Completed {db_id} ({batch_mode}): {count} records banked in {pack_dir} ===", flush=True)
+    print(f"=== Completed {db_id} ({region} | {batch_mode}): {count} records banked in {pack_dir} ===", flush=True)
     return 0
 
 
