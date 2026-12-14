@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.8.0
+WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.8.1
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
 across all 28 Water, Track, Field, Biological, and Curated Discovery Vault packs.
 
-v3.8.0 Upgrades:
+v3.8.1 Upgrades:
   - Continental shard filtering (--region OC-AS | NA | SA-AF | EU-UK | GLOBAL)
   - Hard Private-Property & Rural Farm-Dam Exclusion Filter (--exclude-private)
     to eliminate trespass liability across DB-12, DB-17, DB-18..DB-28
+  - Commercial / Paid-Access Exception: keeps paid public venues (fee=yes,
+    access=customers/permissive) such as caravan parks, marinas, and paid 4x4 parks
   - 8 compact 4-sector micro-batches (batch_1 .. batch_8) + unlimited auto-drain passes
   - Stall-resistant curl .osm.pbf downloads + disk-backed sparse_file_array index
   - Deterministic Vault IDs from OSM IDs so on-device chunk merges never collide
@@ -42,8 +44,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.8.0"
-USER_AGENT = "WTF-Planetary-Harvester/3.8.0 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.8.1"
+USER_AGENT = "WTF-Planetary-Harvester/3.8.1 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -181,7 +183,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Indicator Flora & Geological Outcrop Field Reference for Fossicking",
     },
 
-    # GLOBAL OSM SPATIAL PACKS (Geofabrik PBF Nodes + Ways — Public Land & Public Water Only)
+    # GLOBAL OSM SPATIAL PACKS (Geofabrik PBF Nodes + Ways — Public & Paid-Access Only)
     "DB-12": {
         "slug": "wtf_water_planetary_all_water_master", "pillar": "WATER", "kind": "osm", "cap": 5000,
         "osm_clauses": [
@@ -195,7 +197,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["leisure"="fishing"]',
         ],
         "include_ways": True,
-        "desc": "Planetary All-Water Master: Public Boat Ramps, Slipways, Marinas, Reefs, Bays & Fishing Spots",
+        "desc": "Planetary All-Water Master: Public & Commercial Boat Ramps, Slipways, Marinas, Reefs, Bays & Fishing Spots",
     },
     "DB-17": {
         "slug": "wtf_field_hunting_lands_parks", "pillar": "FIELD", "kind": "osm", "cap": 4000,
@@ -217,7 +219,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["highway"="track"]["tracktype"="grade5"]',
         ],
         "include_ways": True,
-        "desc": "Planetary Public Grade 4-5 4x4 Trails, River Fords & Mountain Passes across Global Sectors",
+        "desc": "Planetary Public & Paid-Park Grade 4-5 4x4 Trails, River Fords & Mountain Passes across Global Sectors",
     },
     "DB-19": {
         "slug": "wtf_track_historic_mines_prospecting", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -241,7 +243,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["sport"="swimming"]["natural"]',
         ],
         "include_ways": True,
-        "desc": "Public Backcountry Waterfalls, Thermal Hot Springs, Fresh Springs & Wild Swimming Holes",
+        "desc": "Public & Paid-Access Waterfalls, Thermal Hot Springs, Fresh Springs & Wild Swimming Holes",
     },
     "DB-21": {
         "slug": "wtf_track_viewpoints_darksky_capes", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -265,7 +267,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["tourism"="caravan_site"]',
         ],
         "include_ways": True,
-        "desc": "Public Bush Campsites, Wilderness Huts, Alpine Shelters & Off-Grid Campgrounds",
+        "desc": "Public & Commercial Bush Campsites, Caravan Parks, Wilderness Huts & Alpine Shelters",
     },
     "DB-23": {
         "slug": "wtf_track_remote_fuel_resupply", "pillar": "TRACK", "kind": "osm", "cap": 4000,
@@ -277,7 +279,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["amenity"="drinking_water"]',
         ],
         "include_ways": True,
-        "desc": "Public Fuel Stops, EV Chargers, Ranger Stations, Drinking Water & Emergency Comms",
+        "desc": "Public & Commercial Fuel Stops, EV Chargers, Ranger Stations, Drinking Water & Emergency Comms",
     },
 
     # CURATED DISCOVERY VAULT PACKS (DB-25 .. DB-28)
@@ -286,21 +288,21 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "vault_theme": "GOLD & MINERAL FOSSICKING VAULT",
         "osm_clauses": ['["historic"="mine"]', '["man_made"="mineshaft"]', '["man_made"="adit"]'],
         "include_ways": True,
-        "desc": "Curated Alluvial Gold & Historic Mine Discovery Vault (Public Access Only)",
+        "desc": "Curated Alluvial Gold & Historic Mine Discovery Vault (Public & Paid Access Only)",
     },
     "DB-26": {
         "slug": "wtf_vault_wild_swim_thermal_master", "pillar": "VAULT", "kind": "vault", "cap": 4000,
         "vault_theme": "WILD SWIM & THERMAL SPRINGS VAULT",
         "osm_clauses": ['["waterway"="waterfall"]', '["natural"="hot_spring"]', '["leisure"="swimming_area"]'],
         "include_ways": True,
-        "desc": "Curated Secluded Waterfalls, Thermal Springs & Fresh Swimming Holes Vault (Public Access Only)",
+        "desc": "Curated Secluded Waterfalls, Thermal Springs & Fresh Swimming Holes Vault (Public & Paid Access Only)",
     },
     "DB-27": {
         "slug": "wtf_vault_secluded_lookouts_astrophotography", "pillar": "VAULT", "kind": "vault", "cap": 4000,
         "vault_theme": "SECLUDED LOOKOUTS & DARK-SKY VAULT",
         "osm_clauses": ['["tourism"="viewpoint"]', '["man_made"="lighthouse"]', '["natural"="peak"]'],
         "include_ways": True,
-        "desc": "Curated High-Elevation Lookouts, Headlands & Zero-Light-Pollution Camps (Public Access Only)",
+        "desc": "Curated High-Elevation Lookouts, Headlands & Zero-Light-Pollution Camps (Public & Paid Access Only)",
     },
     "DB-28": {
         "slug": "wtf_vault_extreme_4x4_overland_master", "pillar": "VAULT", "kind": "vault", "cap": 4000,
@@ -312,22 +314,23 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["highway"="track"]["tracktype"="grade5"]',
         ],
         "include_ways": True,
-        "desc": "Curated Technical 4x4 Overland Routes, River Crossings & High-Country Passes Vault (Public Access Only)",
+        "desc": "Curated Technical 4x4 Overland Routes, River Crossings & High-Country Passes Vault (Public & Paid Access Only)",
     },
 }
 
 
 # ---------------------------------------------------------------------------
 # PRIVATE-PROPERTY & RURAL FARM-DAM HARD EXCLUSION FILTER (ZERO TRESPASS RISK)
+# Allows commercial / paid-access venues (fee=yes, access=customers/permissive)
 # ---------------------------------------------------------------------------
 
 RESTRICTED_ACCESS_VALUES = {
-    "private", "no", "customers", "discouraged", "delivery",
+    "private", "no", "discouraged", "delivery",
     "agricultural", "forestry", "military", "residents", "staff",
 }
 
 PRIVATE_LANDUSE_VALUES = {
-    "farmyard", "farmland", "residential", "industrial", "commercial",
+    "farmyard", "farmland", "residential", "industrial",
     "military", "construction", "landfill", "orchard", "vineyard",
     "plant_nursery", "greenhouse_horticulture", "livestock", "meadow",
 }
@@ -340,44 +343,49 @@ PRIVATE_WATER_VALUES = {
 
 
 def is_private_or_restricted(tags, db_id: str) -> bool:
-    """Returns True if an OSM feature indicates private land, private dam, or restricted access."""
+    """Returns True if an OSM feature indicates private land, private dam, or restricted access.
+    Allows commercial / paid-access venues (fee=yes or access=customers/permissive).
+    """
     access = (tags.get("access") or "").strip().lower()
     if access in RESTRICTED_ACCESS_VALUES:
         return True
 
+    fee = (tags.get("fee") or "").strip().lower()
+    is_paid_public = (fee in {"yes", "interval", "donation"}) or (access in {"customers", "public", "yes", "permissive"})
+
     motor_vehicle = (tags.get("motor_vehicle") or "").strip().lower()
     vehicle = (tags.get("vehicle") or "").strip().lower()
     foot = (tags.get("foot") or "").strip().lower()
-    if access == "" and (motor_vehicle in {"private", "no"} and foot in {"private", "no"}):
+    if access == "" and not is_paid_public and (motor_vehicle in {"private", "no"} and foot in {"private", "no"}):
         return True
-    if vehicle in {"private", "no"} and access in {"", "permissive"} and db_id in {"DB-18", "DB-28"}:
+    if vehicle in {"private", "no"} and not is_paid_public and db_id in {"DB-18", "DB-28"}:
         return True
 
     ownership = (tags.get("ownership") or "").strip().lower()
-    if ownership in {"private", "individual", "corporate", "military"}:
+    if ownership in {"private", "individual", "corporate", "military"} and not is_paid_public:
         return True
 
     op_type = (tags.get("operator:type") or "").strip().lower()
-    if op_type in {"private", "business"} and access not in {"public", "yes"}:
+    if op_type in {"private", "business"} and not is_paid_public:
         return True
 
     landuse = (tags.get("landuse") or "").strip().lower()
-    if landuse in PRIVATE_LANDUSE_VALUES:
+    if landuse in PRIVATE_LANDUSE_VALUES and not is_paid_public:
         return True
 
     # Block private rural farm dams, stock ponds, irrigation basins & private pools
     water_tag = (tags.get("water") or "").strip().lower()
-    if water_tag in PRIVATE_WATER_VALUES and access not in {"public", "yes"}:
+    if water_tag in PRIVATE_WATER_VALUES and not is_paid_public:
         return True
     if (tags.get("man_made") or "").strip().lower() in {"water_well", "storage_tank", "reservoir_covered", "works"}:
         return True
 
-    # Block private hunting estates / private forestry blocks in DB-17
+    # Block private hunting estates / private forestry blocks in DB-17 unless paid public access
     if db_id == "DB-17":
         if ownership not in {"", "national", "state", "public", "municipal", "regional", "crown", "federal", "provincial", "local"}:
-            if access not in {"public", "yes"}:
+            if not is_paid_public:
                 return True
-        if (tags.get("governance_type") or "").strip().lower() in {"private_landowners", "for_profit_business"}:
+        if (tags.get("governance_type") or "").strip().lower() in {"private_landowners", "for_profit_business"} and not is_paid_public:
             return True
 
     # Block private driveways / private farm tracks in DB-18 & DB-28
@@ -713,7 +721,7 @@ def build_osm_spatial_pack(
             added_this_sector += 1
 
         print(
-            f"[{db_id}|{region}] {sector_code} ({batch_mode}, skip={skip_offset}): +{added_this_sector} PUBLIC OSM POIs "
+            f"[{db_id}|{region}] {sector_code} ({batch_mode}, skip={skip_offset}): +{added_this_sector} PUBLIC/PAID OSM POIs "
             f"(named={len(named_bucket)}, unnamed={len(unnamed_bucket)}, private_purged={priv_skipped})",
             flush=True,
         )
@@ -890,7 +898,7 @@ def build_curated_vault_pack(
                 "category": cat,
                 "lat": round(float(el["lat"]), 6),
                 "lon": round(float(el["lon"]), 6),
-                "field_notes": f"Verified Public OSM {el['type']} | {cat} | Sector {sector_code}",
+                "field_notes": f"Verified Public/Paid OSM {el['type']} | {cat} | Sector {sector_code}",
                 "tags_json": json.dumps(tags, ensure_ascii=False),
             }
             if raw_name:
@@ -900,7 +908,7 @@ def build_curated_vault_pack(
             added_this_sector += 1
 
         print(
-            f"[{db_id}|{region}] Vault {sector_code} ({batch_mode}, skip={skip_offset}): +{added_this_sector} PUBLIC OSM POIs "
+            f"[{db_id}|{region}] Vault {sector_code} ({batch_mode}, skip={skip_offset}): +{added_this_sector} PUBLIC/PAID OSM POIs "
             f"(named={len(named_bucket)}, unnamed={len(unnamed_bucket)}, private_purged={priv_skipped})",
             flush=True,
         )
@@ -1164,7 +1172,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
         with open(csv_path, "w", newline="", encoding="utf-8") as f_csv:
             writer = csv.writer(f_csv)
             writer.writerow(["species_id", "pillar", "scientific_name", "common_name", "habitat", "observations_count", "photo_url"])
-            for r in species_rows:
+            for r in selected if False else species_rows:
                 cur.execute(
                     """
                     INSERT INTO species_master
@@ -1196,10 +1204,10 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.8.0")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.8.1")
     parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-18)")
     parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
-    parser.add_argument("--exclude-private", action="store_true", help="Purge all private-property, farm-dam & restricted-access POIs")
+    parser.add_argument("--exclude-private", action="store_true", help="Purge all private-property, farm-dam & restricted-access POIs (keeps paid public venues)")
     parser.add_argument("--batch-mode", default="batch_1", help="batch_1..batch_8, batch_1_p2..pN, part1, part2, residual_part1, or full")
     parser.add_argument("--out-root", default="data/packs", help="Output packs directory")
     args = parser.parse_args()
