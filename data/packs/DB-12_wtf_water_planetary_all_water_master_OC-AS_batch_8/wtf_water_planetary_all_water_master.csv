@@ -1,0 +1,8 @@
+poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+1426874012,node,SEC-33,WATER,Балж Гол Бирваз,leisure:slipway,49.058924,111.56166,"{""leisure"": ""slipway"", ""name"": ""Балж Гол Бирваз""}"
+3896132904,node,SEC-33,WATER,Нийтийн 00,leisure:slipway,47.932973,106.925336,"{""fixme"": ""?"", ""leisure"": ""slipway"", ""name"": ""Нийтийн 00""}"
+9207832504,node,SEC-33,WATER,Байшингийн булан,natural:bay,46.406716,99.387305,"{""name"": ""Байшингийн булан"", ""natural"": ""bay""}"
+9207870194,node,SEC-33,WATER,Бувцагийн хошуу,natural:cape,46.394626,99.381584,"{""name"": ""Бувцагийн хошуу"", ""natural"": ""cape""}"
+10482178263,way,SEC-33,WATER,Hudag,natural:reef,47.725366,110.763271,"{""name"": ""Hudag"", ""natural"": ""reef""}"
+2317111042,node,SEC-33,WATER,Marina (SEC-33),leisure:marina,50.451924,100.17813,"{""leisure"": ""marina""}"
+4488593826,node,SEC-33,WATER,Marina (SEC-33),leisure:marina,50.460913,100.176592,"{""leisure"": ""marina""}"
