@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.8.2
+WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.8.3
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
 across all 28 Water, Track, Field, Biological, and Curated Discovery Vault packs.
 
-v3.8.2 Upgrades:
-  - Live Geofabrik download progress & exact HTTP status code error logging
-  - Faster stall recovery (--speed-time 30, --max-time 240, 3 clean Python retries)
+v3.8.3 Upgrades:
+  - Removed 240s hard download cap so large extracts (Australia, NZ, Alaska) complete
+  - Added curl resume (-C -) to continue interrupted downloads without restarting at 0 MB
+  - Added local runner PBF cache (/tmp/wtf_geofabrik_cache) so multi-pass drains
+    download each sector ONCE instead of re-downloading on every pass
   - Continental shard filtering (--region OC-AS | NA | SA-AF | EU-UK | GLOBAL)
   - Hard Private-Property & Rural Farm-Dam Exclusion Filter (--exclude-private)
   - Commercial / Paid-Access Exception: keeps paid public venues (fee=yes,
     access=customers/permissive) such as caravan parks, marinas, and paid 4x4 parks
-  - 8 compact 4-sector micro-batches (batch_1 .. batch_8) + unlimited auto-drain passes
-  - Deterministic Vault IDs from OSM IDs so on-device chunk merges never collide
 """
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.8.2"
-USER_AGENT = "WTF-Planetary-Harvester/3.8.2 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.8.3"
+USER_AGENT = "WTF-Planetary-Harvester/3.8.3 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -431,7 +431,7 @@ def compute_512d_embedding(img_bytes: bytes, seed_text: str) -> bytes:
     """Produces a normalized 512-D float16 vector (1,024 bytes) for offline visual similarity."""
     try:
         im = Image.open(io.BytesIO(img_bytes)).convert("RGB").resize((32, 32))
-        arr = np.asarray(im, dtype=np.float32).flatten()  # 3072 dims
+        arr = np.asarray(im, dtype=np.float32).flatten()
         rng = np.random.default_rng(int(hashlib.sha256(seed_text.encode("utf-8")).hexdigest()[:16], 16))
         proj = rng.standard_normal((512, arr.shape[0]), dtype=np.float32)
         vec = proj @ arr
@@ -527,8 +527,23 @@ def _select_extracts_and_skip(
     return extracts, 0, False, is_regional_shard
 
 
+def _prune_pbf_cache(cache_dir: Path, keep_sectors: set[str], max_bytes: int = 2_500_000_000) -> None:
+    """Keeps active batch sectors cached on local SSD while pruning old sectors to stay under 2.5 GB."""
+    if not cache_dir.exists():
+        return
+    files = list(cache_dir.glob("*.osm.pbf"))
+    total = sum(f.stat().st_size for f in files if f.exists())
+    if total <= max_bytes:
+        return
+    for f in sorted(files, key=lambda p: p.stat().st_mtime):
+        sec = f.name.replace(".osm.pbf", "")
+        if sec not in keep_sectors:
+            f.unlink(missing_ok=True)
+            (cache_dir / f"{sec}.done").unlink(missing_ok=True)
+
+
 # ---------------------------------------------------------------------------
-# GEOFABRIK PBF STREAMER (NODES + WAYS + PRIVATE FILTER + LIVE CURL LOGGING)
+# GEOFABRIK PBF STREAMER (CACHED + RESUMABLE CURL + NO HARD TIME CAP)
 # ---------------------------------------------------------------------------
 
 def query_geofabrik_extract(
@@ -540,6 +555,7 @@ def query_geofabrik_extract(
     skip: int = 0,
     include_ways: bool = True,
     exclude_private: bool = True,
+    keep_sectors: Optional[set[str]] = None,
 ) -> Tuple[List[Dict], int]:
     if osmium is None:
         raise RuntimeError("pyosmium is not installed. Add 'osmium' to pip install in build_database.yml.")
@@ -606,50 +622,64 @@ def query_geofabrik_extract(
                 }
             )
 
-    tmp_dir = Path(tempfile.gettempdir()) / "wtf_geofabrik_tmp"
-    tmp_dir.mkdir(parents=True, exist_ok=True)
-    tmp_pbf = tmp_dir / f"{db_id}_{sector_code}_{os.getpid()}.osm.pbf"
-    idx_file = tmp_dir / f"{db_id}_{sector_code}_{os.getpid()}.idx"
+    cache_dir = Path(tempfile.gettempdir()) / "wtf_geofabrik_cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    _prune_pbf_cache(cache_dir, keep_sectors or {sector_code})
+
+    cached_pbf = cache_dir / f"{sector_code}.osm.pbf"
+    done_marker = cache_dir / f"{sector_code}.done"
+    idx_file = cache_dir / f"{db_id}_{sector_code}_{os.getpid()}.idx"
 
     try:
-        downloaded = False
-        for attempt in range(1, 4):
-            print(f"[{db_id}] Downloading {sector_code} (attempt {attempt}/3)...", flush=True)
-            cmd = [
-                "curl", "-fL", "-sS",
-                "-w", "HTTP_CODE:%{http_code}",
-                "--connect-timeout", "15",
-                "--speed-time", "30",
-                "--speed-limit", "10240",
-                "--max-time", "240",
-                "-A", USER_AGENT,
-                "-o", str(tmp_pbf),
-                pbf_url,
-            ]
-            res = subprocess.run(cmd, capture_output=True, text=True)
-            if res.returncode == 0 and tmp_pbf.exists() and tmp_pbf.stat().st_size >= 10_000:
-                size_mb = tmp_pbf.stat().st_size / (1024 * 1024)
-                print(f"[{db_id}] Downloaded {sector_code} ({size_mb:.1f} MB). Parsing...", flush=True)
-                downloaded = True
-                break
-            err_msg = (res.stderr or res.stdout or "").strip()
-            print(f"[{db_id}] Geofabrik {sector_code} failed (rc={res.returncode}): {err_msg}", flush=True)
-            time.sleep(5.0 * attempt)
+        if cached_pbf.exists() and done_marker.exists() and cached_pbf.stat().st_size >= 10_000:
+            size_mb = cached_pbf.stat().st_size / (1024 * 1024)
+            print(f"[{db_id}] Using cached {sector_code} ({size_mb:.1f} MB). Parsing...", flush=True)
+        else:
+            downloaded = False
+            for attempt in range(1, 5):
+                print(f"[{db_id}] Downloading {sector_code} (attempt {attempt}/4, resume enabled)...", flush=True)
+                cmd = [
+                    "curl", "-fL", "-sS",
+                    "-C", "-",
+                    "-w", "HTTP_CODE:%{http_code}",
+                    "--connect-timeout", "20",
+                    "--speed-time", "60",
+                    "--speed-limit", "5120",
+                    "-A", USER_AGENT,
+                    "-o", str(cached_pbf),
+                    pbf_url,
+                ]
+                res = subprocess.run(cmd, capture_output=True, text=True)
+                if res.returncode == 0 and cached_pbf.exists() and cached_pbf.stat().st_size >= 10_000:
+                    size_mb = cached_pbf.stat().st_size / (1024 * 1024)
+                    done_marker.write_text("ok", encoding="utf-8")
+                    print(f"[{db_id}] Downloaded {sector_code} ({size_mb:.1f} MB). Parsing...", flush=True)
+                    downloaded = True
+                    break
+                err_msg = (res.stderr or res.stdout or "").strip()
+                print(f"[{db_id}] Geofabrik {sector_code} interrupted (rc={res.returncode}): {err_msg}", flush=True)
+                # If server rejects range resume (HTTP 416), wipe partial file and retry clean
+                if "416" in err_msg:
+                    cached_pbf.unlink(missing_ok=True)
+                time.sleep(5.0 * attempt)
 
-        if not downloaded:
-            return [], 0
+            if not downloaded:
+                cached_pbf.unlink(missing_ok=True)
+                done_marker.unlink(missing_ok=True)
+                return [], 0
 
         handler = _OsmFilterHandler()
         if include_ways:
-            handler.apply_file(str(tmp_pbf), locations=True, idx=f"sparse_file_array,{idx_file}")
+            handler.apply_file(str(cached_pbf), locations=True, idx=f"sparse_file_array,{idx_file}")
         else:
-            handler.apply_file(str(tmp_pbf), locations=False)
+            handler.apply_file(str(cached_pbf), locations=False)
         return handler.elements, handler.private_skipped
     except Exception as exc:
         print(f"[{db_id}] Geofabrik {sector_code} parse err: {exc}", flush=True)
+        cached_pbf.unlink(missing_ok=True)
+        done_marker.unlink(missing_ok=True)
         return [], 0
     finally:
-        tmp_pbf.unlink(missing_ok=True)
         idx_file.unlink(missing_ok=True)
 
 
@@ -680,6 +710,7 @@ def build_osm_spatial_pack(
         print(f"[{db_id}] [DRAINED] 0 remaining sectors in region={region} for {batch_mode}.", flush=True)
         return 0
 
+    keep_sectors = {sc for sc, _ in extract_list}
     seen_ids: set[int] = set()
     named_bucket: List[Dict] = []
     unnamed_bucket: List[Dict] = []
@@ -696,6 +727,7 @@ def build_osm_spatial_pack(
             skip=skip_offset,
             include_ways=include_ways,
             exclude_private=exclude_private,
+            keep_sectors=keep_sectors,
         )
         added_this_sector = 0
         for el in elems:
@@ -729,7 +761,7 @@ def build_osm_spatial_pack(
             f"(named={len(named_bucket)}, unnamed={len(unnamed_bucket)}, private_purged={priv_skipped})",
             flush=True,
         )
-        time.sleep(1.0)
+        time.sleep(0.5)
 
     selected = (named_bucket + unnamed_bucket)[:target_cap]
     if not selected:
@@ -866,6 +898,7 @@ def build_curated_vault_pack(
         print(f"[{db_id}] [DRAINED] 0 remaining sectors in region={region} for {batch_mode}.", flush=True)
         return 0
 
+    keep_sectors = {sc for sc, _ in extract_list}
     seen_ids: set[int] = set()
     named_bucket: List[Dict] = []
     unnamed_bucket: List[Dict] = []
@@ -882,6 +915,7 @@ def build_curated_vault_pack(
             skip=skip_offset,
             include_ways=include_ways,
             exclude_private=exclude_private,
+            keep_sectors=keep_sectors,
         )
         added_this_sector = 0
         for el in elems:
@@ -916,7 +950,7 @@ def build_curated_vault_pack(
             f"(named={len(named_bucket)}, unnamed={len(unnamed_bucket)}, private_purged={priv_skipped})",
             flush=True,
         )
-        time.sleep(1.0)
+        time.sleep(0.5)
 
     selected = (named_bucket + unnamed_bucket)[:target_cap]
     if not selected:
@@ -1208,7 +1242,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # ---------------------------------------------------------------------------
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.8.2")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.8.3")
     parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-18)")
     parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
     parser.add_argument("--exclude-private", action="store_true", help="Purge all private-property, farm-dam & restricted-access POIs (keeps paid public venues)")
