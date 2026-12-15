@@ -1,6 +1,6 @@
 {
-  "schema_version": "3.8.2",
-  "generated_at_utc": "2026-12-15T03:19:23.665315+00:00",
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-15T09:45:11.287453+00:00",
   "db_id": "DB-17",
   "slug": "wtf_field_hunting_lands_parks",
   "pillar": "FIELD",
@@ -8,19 +8,19 @@
   "exclude_private": true,
   "batch_mode": "batch_3_p4",
   "skip_offset": 960,
-  "record_count": 320,
+  "record_count": 640,
   "files": {
     "wtf_field_hunting_lands_parks.db.gz": {
-      "sha256": "c22ae1a0aba890a0f6fdd18d1d8b60e499a28ea2da6fd01955d0f6e502411ae5",
-      "bytes": 16875
+      "sha256": "5cd12bef6cacf0960e2b0a372f80142b3cd1b369d2dd15fbfaf43231e1cb7afc",
+      "bytes": 36058
     },
     "wtf_field_hunting_lands_parks.sql.gz": {
-      "sha256": "8eeebf80196a0ab58ecdf382fa5f477fbfae925287c252f677ba0bc6cca37d7f",
-      "bytes": 25132
+      "sha256": "0852481c47a7a119d3b8c6e3786fea938d26e213c7a9ace7395ef41b5817df13",
+      "bytes": 55376
     },
     "wtf_field_hunting_lands_parks.csv": {
-      "sha256": "e86099d75ab9f5640d86e45f21ea6ebba230b8a737bd20060886ed61de2bace1",
-      "bytes": 47732
+      "sha256": "d3002acbedac0c701aa4bbe4e8139bd8c034785d072bed86413d618d837f684c",
+      "bytes": 95462
     }
   }
 }
