@@ -1,0 +1,2 @@
+poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11536922099,way,SEC-01,FIELD,Wtf Field Hunting Lands Parks (SEC-01),wtf_field_hunting_lands_parks,61.18107,-149.80785,"{""landuse"": ""forest""}"
