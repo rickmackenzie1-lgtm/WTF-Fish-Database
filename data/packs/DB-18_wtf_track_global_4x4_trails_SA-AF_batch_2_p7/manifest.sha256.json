@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-15T17:47:48.379228+00:00",
+  "db_id": "DB-18",
+  "slug": "wtf_track_global_4x4_trails",
+  "pillar": "TRACK",
+  "region": "SA-AF",
+  "exclude_private": true,
+  "batch_mode": "batch_2_p7",
+  "skip_offset": 1920,
+  "record_count": 320,
+  "files": {
+    "wtf_track_global_4x4_trails.db.gz": {
+      "sha256": "588ed7a11ef36ce3b88ccde0a64254d7c154d0db3f2b30859c36981297de53be",
+      "bytes": 24340
+    },
+    "wtf_track_global_4x4_trails.sql.gz": {
+      "sha256": "7ea7e6baee3a3d67394449c7975cd945463a71e6fabf61b7c600585b4803eb5f",
+      "bytes": 36454
+    },
+    "wtf_track_global_4x4_trails.csv": {
+      "sha256": "85a1664cb67dabb59ce2106c23053d4ac50f98685d338ea7e674f216c5f814cd",
+      "bytes": 44957
+    }
+  }
+}
