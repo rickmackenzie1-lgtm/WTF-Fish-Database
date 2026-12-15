@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-15T11:44:38.855746+00:00",
+  "db_id": "DB-17",
+  "slug": "wtf_field_hunting_lands_parks",
+  "pillar": "FIELD",
+  "region": "OC-AS",
+  "exclude_private": true,
+  "batch_mode": "batch_7_p19",
+  "skip_offset": 5760,
+  "record_count": 320,
+  "files": {
+    "wtf_field_hunting_lands_parks.db.gz": {
+      "sha256": "87530be2bce3eb908ab2dbb687c4e16e7c56ab4e9dd75a45790e8f4597225ea9",
+      "bytes": 22231
+    },
+    "wtf_field_hunting_lands_parks.sql.gz": {
+      "sha256": "e1b67d0e48c29c4e65d7e5c9e8ff720011b14e7668e80fdd3781ad16c1af36e8",
+      "bytes": 31632
+    },
+    "wtf_field_hunting_lands_parks.csv": {
+      "sha256": "f1b44e875e3a86b836c4a9f3f8edaaa6a2f8de746b4045d9719e7aadd3c17300",
+      "bytes": 47201
+    }
+  }
+}
