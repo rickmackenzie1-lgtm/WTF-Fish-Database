@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-16T16:05:39.285746+00:00",
+  "db_id": "DB-23",
+  "slug": "wtf_track_remote_fuel_resupply",
+  "pillar": "TRACK",
+  "region": "GLOBAL",
+  "exclude_private": true,
+  "batch_mode": "batch_6_p13",
+  "skip_offset": 3840,
+  "record_count": 320,
+  "files": {
+    "wtf_track_remote_fuel_resupply.db.gz": {
+      "sha256": "da891fcb4dc5f810aae99e1d404c10ac7a76c0886c05b460c32900fd57931100",
+      "bytes": 33793
+    },
+    "wtf_track_remote_fuel_resupply.sql.gz": {
+      "sha256": "2b87ab4a5d1c06ff836470152d9102fe0847caf4be44168eb1b46c730ef3ac05",
+      "bytes": 45250
+    },
+    "wtf_track_remote_fuel_resupply.csv": {
+      "sha256": "d5105f0acb4a2206247d6a1c8350258419b6ab2ab94c8680ae156d7883dca636",
+      "bytes": 76207
+    }
+  }
+}
