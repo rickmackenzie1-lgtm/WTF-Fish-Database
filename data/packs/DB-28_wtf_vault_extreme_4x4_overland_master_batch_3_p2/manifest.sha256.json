@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-16T21:31:26.593283+00:00",
+  "db_id": "DB-28",
+  "slug": "wtf_vault_extreme_4x4_overland_master",
+  "pillar": "VAULT",
+  "region": "GLOBAL",
+  "exclude_private": true,
+  "batch_mode": "batch_3_p2",
+  "skip_offset": 220,
+  "record_count": 880,
+  "files": {
+    "wtf_vault_extreme_4x4_overland_master.db.gz": {
+      "sha256": "b12ff2399718c65a16cb9ceb97a92acc7b1469a22d38af2ce6ae4783e6ea4c2a",
+      "bytes": 104524
+    },
+    "wtf_vault_extreme_4x4_overland_master.sql.gz": {
+      "sha256": "b5558b73475b663b4c377349f91391ca9510556db78dd73a8a978a504932e8d2",
+      "bytes": 137694
+    },
+    "wtf_vault_extreme_4x4_overland_master.csv": {
+      "sha256": "138b58a3173d6f3ef6cdd72863feba1c20545139b4e0ae4dc91948d84da0f0bb",
+      "bytes": 244347
+    }
+  }
+}
