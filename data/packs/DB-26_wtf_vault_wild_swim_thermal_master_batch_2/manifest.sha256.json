@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-16T12:04:04.848612+00:00",
+  "db_id": "DB-26",
+  "slug": "wtf_vault_wild_swim_thermal_master",
+  "pillar": "VAULT",
+  "region": "GLOBAL",
+  "exclude_private": true,
+  "batch_mode": "batch_2",
+  "skip_offset": 0,
+  "record_count": 857,
+  "files": {
+    "wtf_vault_wild_swim_thermal_master.db.gz": {
+      "sha256": "4b1a8af638d479e47dd10dd838449adbc33a1c99ea7e779d1f5841b108f82bc6",
+      "bytes": 114354
+    },
+    "wtf_vault_wild_swim_thermal_master.sql.gz": {
+      "sha256": "9004d33cfd62584a82124129f3d884594d65b3f7d5f83b3e3ccad857e1c3d573",
+      "bytes": 148165
+    },
+    "wtf_vault_wild_swim_thermal_master.csv": {
+      "sha256": "2538dfd676f2108d8a130e31cca4f8b0d4526f4f31ab0347fb7fb9ba7f26da58",
+      "bytes": 216618
+    }
+  }
+}
