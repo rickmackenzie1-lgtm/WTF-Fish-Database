@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-16T08:25:33.901358+00:00",
+  "db_id": "DB-22",
+  "slug": "wtf_track_remote_campsites_huts",
+  "pillar": "TRACK",
+  "region": "SA-AF",
+  "exclude_private": true,
+  "batch_mode": "batch_2_p3",
+  "skip_offset": 640,
+  "record_count": 320,
+  "files": {
+    "wtf_track_remote_campsites_huts.db.gz": {
+      "sha256": "3fbbefe2493753d119d7f89800ee5737702c91fb871bfd289e11f163d6ee4cd4",
+      "bytes": 33286
+    },
+    "wtf_track_remote_campsites_huts.sql.gz": {
+      "sha256": "740cba060b3903a574df78e6a2c79d0aba83dd3dcc9e7fb4b954c35f73a99626",
+      "bytes": 45215
+    },
+    "wtf_track_remote_campsites_huts.csv": {
+      "sha256": "eea778da2d944d279582a7fa5893a30c7edc242c0847083c7c525802d7f40d90",
+      "bytes": 48278
+    }
+  }
+}
