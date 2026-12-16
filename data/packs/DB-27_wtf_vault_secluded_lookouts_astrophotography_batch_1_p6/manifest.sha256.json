@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-16T16:28:04.649173+00:00",
+  "db_id": "DB-27",
+  "slug": "wtf_vault_secluded_lookouts_astrophotography",
+  "pillar": "VAULT",
+  "region": "GLOBAL",
+  "exclude_private": true,
+  "batch_mode": "batch_1_p6",
+  "skip_offset": 1100,
+  "record_count": 547,
+  "files": {
+    "wtf_vault_secluded_lookouts_astrophotography.db.gz": {
+      "sha256": "c5fac76b027e32b8b53dd7c934df62eeb5985059a731ddebb6e2f25fa74c45dd",
+      "bytes": 67000
+    },
+    "wtf_vault_secluded_lookouts_astrophotography.sql.gz": {
+      "sha256": "5b851623de605ef067917d8a64cd54c0244ffa5c9d0ad922e9fbf182117ade52",
+      "bytes": 84350
+    },
+    "wtf_vault_secluded_lookouts_astrophotography.csv": {
+      "sha256": "cbba2d39e8d86e9d0c175692f876fb18c0ac300cc16f6ef48b868664cc1c7d19",
+      "bytes": 142902
+    }
+  }
+}
