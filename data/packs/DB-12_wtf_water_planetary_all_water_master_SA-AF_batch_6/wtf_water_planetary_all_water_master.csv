@@ -52,7 +52,6 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11519328564,node,SEC-24,WATER,U-Boat Rock Fishing Area,leisure:fishing,-22.394583,14.4393,"{""leisure"": ""fishing"", ""name"": ""U-Boat Rock Fishing Area""}"
 11737710932,node,SEC-24,WATER,Griffith Bay,natural:bay,-26.656818,15.14127,"{""name"": ""Griffith Bay"", ""natural"": ""bay""}"
 12977495518,node,SEC-24,WATER,Bosluisbaai,natural:bay,-17.380853,11.754323,"{""name"": ""Bosluisbaai"", ""natural"": ""bay""}"
-12979976293,node,SEC-24,WATER,Cape Fria,natural:cape,-18.299141,11.955982,"{""name"": ""Cape Fria"", ""natural"": ""cape""}"
 12981851568,node,SEC-24,WATER,Dolphin Head,natural:cape,-25.733411,14.830604,"{""name"": ""Dolphin Head"", ""natural"": ""cape""}"
 12981885898,node,SEC-24,WATER,North Point,natural:cape,-25.683956,14.83783,"{""name"": ""North Point"", ""natural"": ""cape""}"
 12981885954,node,SEC-24,WATER,Knoll Point,natural:cape,-25.461022,14.837433,"{""name"": ""Knoll Point"", ""natural"": ""cape""}"
