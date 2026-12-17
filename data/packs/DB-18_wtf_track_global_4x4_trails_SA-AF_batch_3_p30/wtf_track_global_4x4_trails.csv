@@ -1,5 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4186742917,node,SEC-11,TRACK,Cruce a Llachujmayu,wtf_track_global_4x4_trails,-17.327639,-66.015074,"{""junction"": ""yes"", ""mountain_pass"": ""yes"", ""name"": ""Cruce a Llachujmayu""}"
+4172430836,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.854656,-63.44484,"{""ford"": ""yes""}"
 4172430895,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.853324,-63.447302,"{""ford"": ""yes""}"
 4172430946,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.858486,-63.444818,"{""ford"": ""yes""}"
 4172430978,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.860902,-63.443849,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4199363742,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.502657,-64.337395,"{""ford"": ""yes""}"
 4199366408,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.563692,-64.302684,"{""ford"": ""yes""}"
 4199368137,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.633528,-64.389421,"{""ford"": ""yes""}"
-4199368360,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.646476,-64.358219,"{""ford"": ""yes""}"
