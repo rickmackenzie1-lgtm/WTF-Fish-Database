@@ -1,5 +1,8 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 13953965993,node,SEC-11,TRACK,La Cubre,wtf_track_global_4x4_trails,-17.461907,-67.131549,"{""mountain_pass"": ""yes"", ""name"": ""La Cubre""}"
+13911028519,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.390757,-68.143552,"{""ford"": ""yes""}"
+13911789427,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.370879,-68.131327,"{""ford"": ""yes""}"
+13911789428,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.37269,-68.131728,"{""ford"": ""yes""}"
 13911789429,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.373135,-68.131799,"{""ford"": ""yes""}"
 13911789430,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.374226,-68.131892,"{""ford"": ""yes""}"
 13911789456,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.350009,-68.085294,"{""ford"": ""yes""}"
@@ -316,6 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 13981634636,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.050273,-65.343846,"{""ford"": ""yes""}"
 13981765847,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.062363,-65.348918,"{""ford"": ""yes""}"
 13981765848,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.064037,-65.351393,"{""ford"": ""yes""}"
-13981766842,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.109541,-65.374092,"{""ford"": ""yes""}"
-13981766858,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.111378,-65.373506,"{""ford"": ""yes""}"
-13981809335,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.035208,-65.42482,"{""ford"": ""yes""}"
