@@ -1,5 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3688793685,node,SEC-11,TRACK,Paso de Casiri,historic:boundary_stone,-18.074969,-69.071336,"{""ele"": ""4855"", ""historic"": ""boundary_stone"", ""mountain_pass"": ""yes"", ""name"": ""Paso de Casiri"", ""ref"": ""88"", ""source"": ""Tratado de Paz y Amistad entre Chile y Bolivia""}"
+3574935022,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.759891,-65.302331,"{""ford"": ""yes""}"
 3579833668,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.351261,-66.46075,"{""ford"": ""yes""}"
 3579833692,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.32435,-66.418571,"{""ford"": ""yes""}"
 3579844507,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.477422,-66.352377,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3739350908,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-20.137702,-64.229831,"{""ford"": ""yes""}"
 3739350982,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-20.138726,-64.229816,"{""ford"": ""yes""}"
 3739351060,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-20.139884,-64.260047,"{""ford"": ""yes""}"
-3739351093,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-20.140585,-64.229818,"{""ford"": ""yes""}"
