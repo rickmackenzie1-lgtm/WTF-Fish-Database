@@ -1,6 +1,6 @@
 {
   "schema_version": "3.8.3",
-  "generated_at_utc": "2026-12-15T21:33:52.173545+00:00",
+  "generated_at_utc": "2026-12-17T21:56:55.796474+00:00",
   "db_id": "DB-18",
   "slug": "wtf_track_global_4x4_trails",
   "pillar": "TRACK",
@@ -11,16 +11,16 @@
   "record_count": 320,
   "files": {
     "wtf_track_global_4x4_trails.db.gz": {
-      "sha256": "d3753a482c21ef58d7ddccade6d34a16e8c13335d8cb910071041d33e94eadf3",
-      "bytes": 26658
+      "sha256": "2bf58b1aea71baf18a5187170b3c78213823fd2ec354d47c56c43970456e56a3",
+      "bytes": 25317
     },
     "wtf_track_global_4x4_trails.sql.gz": {
-      "sha256": "6d8d5c7c0997a2e0476ef14315d0ed351a0813b5c7746dad451d746715cfc0e3",
-      "bytes": 36952
+      "sha256": "3ec62ac860edf3ca019c89d687bc99ac6c504fdb10b042b4a3d30df050b52e56",
+      "bytes": 35583
     },
     "wtf_track_global_4x4_trails.csv": {
-      "sha256": "0be69fd4064dbc76a1a8e7931eb42bbf6eb31eacf9b91f907a5257a3e2ab2595",
-      "bytes": 55306
+      "sha256": "5fa6178bd8be32e76231d82df38929435eaeca22594ebed90405d52d0bcfa153",
+      "bytes": 51832
     }
   }
 }
