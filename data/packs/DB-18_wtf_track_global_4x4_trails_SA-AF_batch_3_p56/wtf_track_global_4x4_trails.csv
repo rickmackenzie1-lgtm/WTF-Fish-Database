@@ -1,7 +1,9 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 6799666549,node,SEC-11,TRACK,Paso Katantika,natural:saddle,-14.867652,-69.045946,"{""ele"": ""4707"", ""mountain_pass"": ""yes"", ""name"": ""Paso Katantika"", ""natural"": ""saddle""}"
 6893993826,node,SEC-11,TRACK,Paso Sunchulli,natural:saddle,-14.997035,-68.997125,"{""ele"": ""5040"", ""mountain_pass"": ""yes"", ""name"": ""Paso Sunchulli"", ""natural"": ""saddle""}"
-6898627628,node,SEC-11,TRACK,Paso Quellhuacota,natural:saddle,-15.044742,-68.965343,"{""mountain_pass"": ""yes"", ""name"": ""Paso Quellhuacota"", ""natural"": ""saddle""}"
+6778372094,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.204867,-59.992455,"{""ford"": ""yes""}"
+6778372095,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.159202,-60.04303,"{""ford"": ""yes""}"
+6778372097,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.150214,-60.040145,"{""ford"": ""yes""}"
 6778372166,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.174144,-60.058098,"{""ford"": ""yes""}"
 6778372813,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.07764,-59.89364,"{""ford"": ""yes""}"
 6778373046,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.354014,-59.832443,"{""ford"": ""yes""}"
@@ -317,5 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 6897132937,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.078333,-68.457576,"{""ford"": ""yes""}"
 6898605916,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.002912,-69.004344,"{""ford"": ""yes""}"
 6898620765,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.048836,-68.973791,"{""ford"": ""yes""}"
-6898908407,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.940783,-68.474086,"{""ford"": ""yes""}"
-6898909173,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.784706,-68.443225,"{""ford"": ""yes""}"
