@@ -2,6 +2,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 2356185490,node,SEC-11,TRACK,Portezuelo de Japu,historic:boundary_stone,-18.527969,-69.007351,"{""historic"": ""boundary_stone"", ""mountain_pass"": ""yes"", ""name"": ""Portezuelo de Japu"", ""ref"": ""80"", ""source"": ""Tratado de Paz y Amistad entre Chile y Bolivia""}"
 2413760720,node,SEC-11,TRACK,Paso Condoriri,natural:saddle,-16.203678,-68.228683,"{""ele"": ""5016"", ""mountain_pass"": ""yes"", ""name"": ""Paso Condoriri"", ""natural"": ""saddle""}"
 2513628223,node,SEC-11,TRACK,Paso Montaña (4425 mts),highway:milestone,-18.375753,-66.706208,"{""ele"": ""4425"", ""highway"": ""milestone"", ""mountain_pass"": ""yes"", ""name"": ""Paso Montaña (4425 mts)""}"
+2262699442,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.296438,-66.730853,"{""ford"": ""yes""}"
 2262722461,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.124267,-65.767805,"{""ford"": ""yes""}"
 2262722492,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.125673,-65.765834,"{""ford"": ""yes""}"
 2262722506,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.126838,-65.791543,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 2579042770,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.797899,-63.414864,"{""ford"": ""yes""}"
 2579042820,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.803552,-63.410867,"{""ford"": ""yes""}"
 2579042841,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.805328,-63.408814,"{""ford"": ""yes""}"
-2579042875,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.807071,-63.416191,"{""ford"": ""yes""}"
