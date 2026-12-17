@@ -1,4 +1,5 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+10996335394,node,SEC-06,WATER,Natt Point,natural:cape,44.556143,-67.570125,"{""name"": ""Natt Point"", ""natural"": ""cape"", ""source"": ""Bing"", ""source:name"": ""https://listsofjohn.com/mapf?lat=44.56451&lon=-67.51797&z=14&t=c&d=y""}"
 10996335395,node,SEC-06,WATER,Loon Point,natural:cape,44.540351,-67.562212,"{""name"": ""Loon Point"", ""natural"": ""cape"", ""source"": ""Bing"", ""source:name"": ""https://listsofjohn.com/mapf?lat=44.56451&lon=-67.51797&z=14&t=c&d=y""}"
 10996335396,node,SEC-06,WATER,Henry Point,natural:cape,44.531637,-67.588923,"{""name"": ""Henry Point"", ""natural"": ""cape"", ""source"": ""Bing"", ""source:name"": ""https://listsofjohn.com/mapf?lat=44.56451&lon=-67.51797&z=14&t=c&d=y""}"
 10996335397,node,SEC-06,WATER,Kelley Point,natural:cape,44.532616,-67.566504,"{""name"": ""Kelley Point"", ""natural"": ""cape"", ""source"": ""Bing"", ""source:name"": ""https://listsofjohn.com/mapf?lat=44.56451&lon=-67.51797&z=14&t=c&d=y""}"
@@ -241,7 +242,6 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 12439108762,node,SEC-06,WATER,Morse Point,natural:cape,43.735302,-69.795292,"{""gnis:feature_id"": ""571708"", ""name"": ""Morse Point"", ""natural"": ""cape""}"
 12439108763,node,SEC-06,WATER,Pond Island Shoal,natural:reef,43.731712,-69.769911,"{""name"": ""Pond Island Shoal"", ""natural"": ""reef""}"
 12449749924,node,SEC-06,WATER,Chase's Nose,natural:cape,43.674688,-70.098967,"{""name"": ""Chase's Nose"", ""natural"": ""cape"", ""source:name"": ""History of Jewell Island, Maine by Peter W Benoit""}"
-12467155592,node,SEC-06,WATER,Tuckers Cove,natural:bay,43.091204,-70.710356,"{""fixme"": ""add area"", ""name"": ""Tuckers Cove"", ""natural"": ""bay""}"
 11037878854,node,SEC-06,WATER,Slipway (SEC-06),leisure:slipway,45.012698,-68.640728,"{""access"": ""yes"", ""canoe"": ""yes"", ""leisure"": ""slipway"", ""tidal"": ""no""}"
 11037897259,node,SEC-06,WATER,Slipway (SEC-06),leisure:slipway,44.943911,-68.657186,"{""canoe"": ""yes"", ""leisure"": ""slipway""}"
 11038114733,node,SEC-06,WATER,Slipway (SEC-06),leisure:slipway,44.040685,-70.35413,"{""access"": ""yes"", ""leisure"": ""slipway"", ""tidal"": ""no"", ""waterbody:name"": ""Lower Range Pond""}"
