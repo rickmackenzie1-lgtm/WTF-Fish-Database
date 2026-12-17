@@ -322,6 +322,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11148898287,way,SEC-01,FIELD,Wtf Field Hunting Lands Parks (SEC-01),wtf_field_hunting_lands_parks,61.593078,-149.814459,"{""landuse"": ""forest""}"
 11148898288,way,SEC-01,FIELD,Wtf Field Hunting Lands Parks (SEC-01),wtf_field_hunting_lands_parks,61.606051,-149.808267,"{""landuse"": ""forest""}"
 11148917617,way,SEC-01,FIELD,Wtf Field Hunting Lands Parks (SEC-01),wtf_field_hunting_lands_parks,61.600054,-149.865392,"{""landuse"": ""forest""}"
+11363431016,way,SEC-03,FIELD,Wtf Field Hunting Lands Parks (SEC-03),wtf_field_hunting_lands_parks,44.543482,-63.940483,"{""landuse"": ""forest"", ""leaf_type"": ""mixed""}"
 11363431017,way,SEC-03,FIELD,Wtf Field Hunting Lands Parks (SEC-03),wtf_field_hunting_lands_parks,44.544293,-63.938327,"{""landuse"": ""forest"", ""leaf_type"": ""mixed""}"
 11363431018,way,SEC-03,FIELD,Wtf Field Hunting Lands Parks (SEC-03),wtf_field_hunting_lands_parks,44.546929,-63.938458,"{""landuse"": ""forest"", ""leaf_type"": ""mixed""}"
 11363431019,way,SEC-03,FIELD,Wtf Field Hunting Lands Parks (SEC-03),wtf_field_hunting_lands_parks,44.547933,-63.93786,"{""landuse"": ""forest"", ""leaf_type"": ""mixed""}"
