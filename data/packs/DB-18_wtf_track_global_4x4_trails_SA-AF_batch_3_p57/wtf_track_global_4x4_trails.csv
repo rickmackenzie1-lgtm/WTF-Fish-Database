@@ -1,4 +1,7 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+6898627628,node,SEC-11,TRACK,Paso Quellhuacota,natural:saddle,-15.044742,-68.965343,"{""mountain_pass"": ""yes"", ""name"": ""Paso Quellhuacota"", ""natural"": ""saddle""}"
+6898908407,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.940783,-68.474086,"{""ford"": ""yes""}"
+6898909173,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.784706,-68.443225,"{""ford"": ""yes""}"
 6899033876,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.501604,-67.927603,"{""ford"": ""yes""}"
 6899079604,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.46334,-67.971655,"{""ford"": ""yes""}"
 6899090423,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.469273,-67.965847,"{""ford"": ""yes""}"
@@ -316,6 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 7006325447,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.929942,-63.406613,"{""ford"": ""yes""}"
 7006676404,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.051276,-63.465168,"{""ford"": ""yes""}"
 7006676563,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.179377,-63.454581,"{""ford"": ""yes""}"
-7007096859,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.215316,-63.452819,"{""ford"": ""yes""}"
-7007097375,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.245971,-63.489843,"{""ford"": ""yes""}"
-7007303243,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.313428,-63.414175,"{""ford"": ""yes""}"
