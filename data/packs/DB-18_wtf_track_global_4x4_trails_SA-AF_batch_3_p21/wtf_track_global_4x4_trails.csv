@@ -1,5 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3438523701,node,SEC-11,TRACK,La Cumbre,wtf_track_global_4x4_trails,-17.664065,-66.820066,"{""ele"": ""4486"", ""mountain_pass"": ""yes"", ""name"": ""La Cumbre""}"
+3342439543,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.253541,-64.155014,"{""ford"": ""yes""}"
 3342440498,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.261063,-64.154482,"{""ford"": ""yes""}"
 3344044133,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.095386,-64.237853,"{""ford"": ""yes""}"
 3344044548,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.112171,-64.215535,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3574674892,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.944051,-65.532176,"{""ford"": ""yes""}"
 3574823969,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.962665,-65.956175,"{""ford"": ""yes""}"
 3574837050,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.893677,-63.325859,"{""ford"": ""yes""}"
-3574935022,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.759891,-65.302331,"{""ford"": ""yes""}"
