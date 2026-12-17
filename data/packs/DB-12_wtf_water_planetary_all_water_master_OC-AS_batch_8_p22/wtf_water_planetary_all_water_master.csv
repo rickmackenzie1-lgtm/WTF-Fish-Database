@@ -162,6 +162,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 14420292770,node,SEC-35,WATER,Slipway (SEC-35),leisure:slipway,-33.103023,138.023909,"{""leisure"": ""slipway"", ""surface"": ""concrete""}"
 14435023636,node,SEC-35,WATER,Fishing (SEC-35),leisure:fishing,-28.258217,153.582397,"{""leisure"": ""fishing""}"
 14454526802,node,SEC-35,WATER,Slipway (SEC-35),leisure:slipway,-34.847603,148.944643,"{""access"": ""yes"", ""canoe"": ""yes"", ""fee"": ""no"", ""leisure"": ""slipway"", ""motorboat"": ""no"", ""trailer"": ""yes""}"
+14495524332,node,SEC-35,WATER,Slipway (SEC-35),leisure:slipway,-28.009326,153.427412,"{""leisure"": ""slipway""}"
 10006177990,way,SEC-35,WATER,Slipway (SEC-35),leisure:slipway,-35.431054,149.259139,"{""leisure"": ""slipway"", ""surface"": ""concrete""}"
 10020531525,way,SEC-35,WATER,Marina (SEC-35),leisure:marina,-27.861883,153.339061,"{""leisure"": ""marina"", ""seamark:harbour:category"": ""marina"", ""seamark:type"": ""harbour""}"
 10026404233,way,SEC-35,WATER,Fishing (SEC-35),leisure:fishing,-27.299355,153.034269,"{""leisure"": ""fishing""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 10162217973,way,SEC-35,WATER,Reef (SEC-35),natural:reef,-17.388367,151.954232,"{""attribution"": ""© Commonwealth of Australia 2010"", ""natural"": ""reef"", ""reef"": ""coral"", ""source"": ""https://www.ga.gov.au/products/servlet/controller?event=FILE_SELECTION&catno=64771""}"
 10162217978,way,SEC-35,WATER,Reef (SEC-35),natural:reef,-17.394447,151.922216,"{""attribution"": ""© Commonwealth of Australia 2010"", ""natural"": ""reef"", ""reef"": ""coral"", ""source"": ""https://www.ga.gov.au/products/servlet/controller?event=FILE_SELECTION&catno=64771""}"
 10162217986,way,SEC-35,WATER,Reef (SEC-35),natural:reef,-17.66151,150.833107,"{""attribution"": ""© Commonwealth of Australia 2010"", ""natural"": ""reef"", ""source"": ""https://www.ga.gov.au/products/servlet/controller?event=FILE_SELECTION&catno=64771""}"
-10162217994,way,SEC-35,WATER,Reef (SEC-35),natural:reef,-22.202837,155.263366,"{""attribution"": ""© Commonwealth of Australia 2010"", ""natural"": ""reef"", ""reef"": ""coral"", ""source"": ""https://www.ga.gov.au/products/servlet/controller?event=FILE_SELECTION&catno=64771""}"
