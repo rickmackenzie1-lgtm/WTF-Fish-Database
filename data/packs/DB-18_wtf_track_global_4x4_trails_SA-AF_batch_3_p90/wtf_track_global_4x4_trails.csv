@@ -1,5 +1,8 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 9412481601,node,SEC-11,TRACK,Portezuelo La Cachimba,natural:saddle,-21.882773,-68.154274,"{""ele"": ""4805"", ""mountain_pass"": ""yes"", ""name"": ""Portezuelo La Cachimba"", ""natural"": ""saddle""}"
+9384105004,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.68135,-67.522929,"{""ford"": ""yes""}"
+9384197000,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.373238,-65.983269,"{""ford"": ""yes""}"
+9384255319,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.71634,-67.628231,"{""ford"": ""yes""}"
 9385090095,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.416569,-67.64312,"{""ford"": ""yes""}"
 9385105267,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.455735,-67.625349,"{""ford"": ""yes""}"
 9385161760,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.456681,-67.625915,"{""ford"": ""yes""}"
@@ -316,6 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 9446325930,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.4053,-66.009234,"{""ford"": ""yes""}"
 9446362434,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.409655,-66.022422,"{""ford"": ""yes""}"
 9446362435,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.410473,-66.025257,"{""ford"": ""yes""}"
-9448060098,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.421317,-65.936087,"{""ford"": ""yes""}"
-9448578607,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.162479,-65.720521,"{""ford"": ""yes""}"
-9448617810,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.201577,-65.702295,"{""ford"": ""yes""}"
