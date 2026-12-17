@@ -1,4 +1,5 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11435198611,way,SEC-20,WATER,Reef (SEC-20),natural:reef,24.733884,35.132858,"{""natural"": ""reef""}"
 11435198612,way,SEC-20,WATER,Reef (SEC-20),natural:reef,24.734388,35.134956,"{""natural"": ""reef""}"
 11435198613,way,SEC-20,WATER,Reef (SEC-20),natural:reef,24.736549,35.133325,"{""natural"": ""reef""}"
 11435198614,way,SEC-20,WATER,Reef (SEC-20),natural:reef,24.736313,35.132236,"{""natural"": ""reef""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11441629749,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.38882,36.551721,"{""natural"": ""reef""}"
 11441629750,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.388482,36.55219,"{""natural"": ""reef""}"
 11441629751,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.388137,36.552375,"{""natural"": ""reef""}"
-11441629752,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.387435,36.550398,"{""natural"": ""reef""}"
