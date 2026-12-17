@@ -18,6 +18,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11216501695,way,SEC-20,WATER,Shaab Maksour,natural:reef,24.24221,35.651858,"{""name"": ""Shaab Maksour"", ""natural"": ""reef""}"
 11216501697,way,SEC-20,WATER,Abu Galawa Kebir,natural:reef,24.228274,35.580559,"{""name"": ""Abu Galawa Kebir"", ""natural"": ""reef""}"
 11221542877,way,SEC-20,WATER,Abu Dabbab Wahid,natural:reef,25.346359,34.771743,"{""alt_name"": ""Abu Dabbab 1"", ""name"": ""Abu Dabbab Wahid"", ""natural"": ""reef"", ""sport"": ""scuba_diving"", ""wikidata"": ""Q108884558""}"
+10612347453,way,SEC-20,WATER,Reef (SEC-20),natural:reef,31.37035,27.224287,"{""natural"": ""reef""}"
 10640033878,way,SEC-20,WATER,Slipway (SEC-20),leisure:slipway,31.364842,27.219118,"{""highway"": ""service"", ""leisure"": ""slipway"", ""service"": ""slipway"", ""surface"": ""asphalt""}"
 10644428558,way,SEC-20,WATER,Reef (SEC-20),natural:reef,26.639567,34.06241,"{""natural"": ""reef""}"
 10644428559,way,SEC-20,WATER,Reef (SEC-20),natural:reef,26.703446,34.099637,"{""natural"": ""reef"", ""reef"": ""coral""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11221579574,way,SEC-20,WATER,Reef (SEC-20),natural:reef,23.800048,35.796362,"{""natural"": ""reef""}"
 11221579575,way,SEC-20,WATER,Reef (SEC-20),natural:reef,23.798367,35.795592,"{""natural"": ""reef""}"
 11221579576,way,SEC-20,WATER,Reef (SEC-20),natural:reef,23.797906,35.799685,"{""natural"": ""reef""}"
-11221579577,way,SEC-20,WATER,Reef (SEC-20),natural:reef,23.797916,35.798945,"{""natural"": ""reef""}"
