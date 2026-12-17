@@ -1,5 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4777122821,node,SEC-11,TRACK,El Sillar,tourism:attraction,-21.424546,-65.819806,"{""mountain_pass"": ""yes"", ""name"": ""El Sillar"", ""tourism"": ""attraction""}"
+4741483744,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.888663,-66.077982,"{""ford"": ""yes""}"
 4741496612,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.88238,-66.07807,"{""ford"": ""yes""}"
 4741496616,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.881259,-66.078454,"{""ford"": ""yes""}"
 4741504138,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.890268,-66.07151,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4814373636,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.223507,-65.782124,"{""ford"": ""yes""}"
 4816113618,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.852078,-67.162108,"{""ford"": ""yes""}"
 4816114884,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.735027,-67.10568,"{""ford"": ""yes""}"
-4816114889,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.735358,-67.105713,"{""ford"": ""yes""}"
