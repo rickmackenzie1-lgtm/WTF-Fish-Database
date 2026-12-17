@@ -70,6 +70,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 14488369314,node,SEC-09,TRACK,Wtf Track Global 4X4 Trails (SEC-09),wtf_track_global_4x4_trails,-1.533926,-78.508213,"{""ford"": ""yes""}"
 14489619051,node,SEC-09,TRACK,Wtf Track Global 4X4 Trails (SEC-09),wtf_track_global_4x4_trails,-1.379018,-78.45493,"{""ford"": ""yes""}"
 14489619272,node,SEC-09,TRACK,Wtf Track Global 4X4 Trails (SEC-09),wtf_track_global_4x4_trails,-1.378014,-78.443291,"{""ford"": ""yes""}"
+14496773663,node,SEC-09,TRACK,Wtf Track Global 4X4 Trails (SEC-09),wtf_track_global_4x4_trails,-0.565837,-80.402519,"{""ford"": ""yes""}"
 10027561377,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.082108,-78.451366,"{""highway"": ""track"", ""source"": ""Yahoo! Aerial Imagery"", ""surface"": ""unhewn_cobblestone"", ""tracktype"": ""grade4""}"
 10031115441,way,SEC-09,TRACK,Residential (SEC-09),highway:residential,-2.253346,-79.902756,"{""foot"": ""yes"", ""ford"": ""yes"", ""highway"": ""residential"", ""surface"": ""asphalt""}"
 10031306135,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.302408,-78.526685,"{""highway"": ""track"", ""source"": ""Yahoo! Aerial Imagery"", ""tracktype"": ""grade4""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 10411620589,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.953998,-80.48835,"{""highway"": ""track"", ""surface"": ""ground"", ""tracktype"": ""grade4""}"
 10411664569,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.950703,-80.484856,"{""highway"": ""track"", ""surface"": ""ground"", ""tracktype"": ""grade4""}"
 10411664576,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.951445,-80.484532,"{""highway"": ""track"", ""surface"": ""ground"", ""tracktype"": ""grade4""}"
-10411664580,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.95222,-80.484838,"{""highway"": ""track"", ""surface"": ""ground"", ""tracktype"": ""grade4""}"
