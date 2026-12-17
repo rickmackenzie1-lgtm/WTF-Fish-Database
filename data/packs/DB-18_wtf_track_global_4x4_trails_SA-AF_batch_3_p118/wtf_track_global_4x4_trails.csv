@@ -1,5 +1,8 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11128879769,node,SEC-11,TRACK,P.S. Amachuma,amenity:hospital,-17.627963,-67.397664,"{""addr:city"": ""Amachuma"", ""amenity"": ""hospital"", ""description"": ""Puesto de Salud de 1er. Nivel. Minsalud CODSNIS 400146"", ""emergency"": ""yes"", ""fixme"": ""Exact_location"", ""ford"": ""yes"", ""healthcare"": ""hospital"", ""healthcare:speciality"": ""general"", ""name"": ""P.S. Amachuma"", ""operator"": ""Ministerio de Salud y Deportes"", ""operator:short"": ""MinSalud"", ""operator:type"": ""public"", ""operator:wikidata"": ""Q44225411""}"
+11079360918,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.018773,-68.078808,"{""ford"": ""yes""}"
+11079429806,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.088475,-68.064605,"{""ford"": ""yes""}"
+11079430176,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.18297,-68.109782,"{""ford"": ""yes""}"
 11079430195,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.182639,-68.10907,"{""ford"": ""yes""}"
 11079430331,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.189933,-68.122485,"{""ford"": ""yes""}"
 11079430389,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.192268,-68.127319,"{""ford"": ""yes""}"
@@ -316,6 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11128863150,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.611675,-67.416699,"{""ford"": ""yes""}"
 11128863151,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.612927,-67.417019,"{""ford"": ""yes""}"
 11128879767,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.629209,-67.398853,"{""ford"": ""yes""}"
-11133603619,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.387838,-67.438553,"{""ford"": ""yes""}"
-11133603620,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.386525,-67.439791,"{""ford"": ""yes""}"
-11135022724,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.558196,-67.36046,"{""ford"": ""yes""}"
