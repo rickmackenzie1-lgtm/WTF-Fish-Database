@@ -1,6 +1,7 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11441629919,way,SEC-20,WATER,El Shallab,natural:reef,22.248285,36.800305,"{""name"": ""El Shallab"", ""natural"": ""reef""}"
 11441629937,way,SEC-20,WATER,Shaab Shagga,natural:reef,22.109224,36.872161,"{""name"": ""Shaab Shagga"", ""natural"": ""reef""}"
+11441629752,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.387435,36.550398,"{""natural"": ""reef""}"
 11441629753,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.387407,36.552678,"{""natural"": ""reef""}"
 11441629754,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.387455,36.553191,"{""natural"": ""reef""}"
 11441629755,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.3873,36.555096,"{""natural"": ""reef""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11441689968,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.416918,36.503797,"{""natural"": ""reef""}"
 11441689969,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.416257,36.503518,"{""natural"": ""reef""}"
 11441689970,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.415804,36.503306,"{""natural"": ""reef""}"
-11441689971,way,SEC-20,WATER,Reef (SEC-20),natural:reef,22.41582,36.504017,"{""natural"": ""reef""}"
