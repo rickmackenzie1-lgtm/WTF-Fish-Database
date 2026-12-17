@@ -1,4 +1,7 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+7606991637,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.047735,-65.302085,"{""ford"": ""yes""}"
+7607090042,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.077746,-65.310436,"{""ford"": ""yes""}"
+7607090122,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.064981,-65.326938,"{""ford"": ""yes""}"
 7607248214,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.092634,-65.303301,"{""ford"": ""yes""}"
 7607248423,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.075484,-65.311637,"{""ford"": ""yes""}"
 7607579453,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.048377,-65.317884,"{""ford"": ""yes""}"
@@ -316,6 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 7654014818,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.724397,-65.618139,"{""ford"": ""yes""}"
 7654015170,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.750034,-65.608326,"{""ford"": ""yes""}"
 7654015338,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.749645,-65.608189,"{""ford"": ""yes""}"
-7654015459,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.750142,-65.606977,"{""ford"": ""yes""}"
-7654040977,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.766041,-65.567986,"{""ford"": ""yes""}"
-7654041170,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.768635,-65.569468,"{""ford"": ""yes""}"
