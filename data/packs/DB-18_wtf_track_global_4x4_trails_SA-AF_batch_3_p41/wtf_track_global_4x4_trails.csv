@@ -1,5 +1,7 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4960636657,node,SEC-11,TRACK,Paso Huchuy Soral,natural:saddle,-14.674185,-69.149022,"{""mountain_pass"": ""yes"", ""name"": ""Paso Huchuy Soral"", ""natural"": ""saddle""}"
+4952869637,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.222179,-65.202934,"{""ford"": ""yes""}"
+4952869638,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.222081,-65.207212,"{""ford"": ""yes""}"
 4952869794,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.216709,-65.220358,"{""ford"": ""yes""}"
 4952870396,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.236984,-65.201681,"{""ford"": ""yes""}"
 4952872354,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.246956,-65.236339,"{""ford"": ""yes""}"
@@ -317,5 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 5043095167,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.008251,-66.283982,"{""ford"": ""yes""}"
 5043095201,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.993475,-66.270222,"{""ford"": ""yes""}"
 5043203192,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.975411,-66.265985,"{""ford"": ""yes""}"
-5043210335,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.972682,-66.267262,"{""ford"": ""yes""}"
-5043280802,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.969848,-66.26879,"{""ford"": ""yes""}"
