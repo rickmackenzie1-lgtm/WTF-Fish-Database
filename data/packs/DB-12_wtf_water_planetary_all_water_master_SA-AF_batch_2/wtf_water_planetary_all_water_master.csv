@@ -130,6 +130,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 13436579890,node,SEC-09,WATER,Truchas El Pedregal,leisure:fishing,0.365513,-78.474592,"{""leisure"": ""fishing"", ""name"": ""Truchas El Pedregal""}"
 14184144243,node,SEC-09,WATER,Muelle de canotaje ESPOL,leisure:marina,-2.144832,-79.947408,"{""leisure"": ""marina"", ""name"": ""Muelle de canotaje ESPOL"", ""seamark:harbour:category"": ""marina_no_facilities"", ""seamark:type"": ""harbour""}"
 14209321110,node,SEC-09,WATER,León Dormido,natural:reef,-0.777972,-89.520308,"{""name"": ""León Dormido"", ""name:en"": ""Kicker Rock"", ""natural"": ""reef"", ""scuba_diving:divespot"": ""yes"", ""sport"": ""scuba_diving""}"
+14493598601,node,SEC-09,WATER,Puerto Fluvial,leisure:marina,-1.925234,-77.504275,"{""leisure"": ""marina"", ""name"": ""Puerto Fluvial"", ""seamark:harbour:category"": ""marina"", ""seamark:type"": ""harbour""}"
 10046608490,way,SEC-09,WATER,Guayaquil Yacht Club - Puerto Azul,leisure:marina,-2.197486,-79.966681,"{""landuse"": ""harbour"", ""leisure"": ""marina"", ""name"": ""Guayaquil Yacht Club - Puerto Azul"", ""seamark:harbour:category"": ""marina"", ""seamark:type"": ""harbour""}"
 10129553282,way,SEC-09,WATER,Pesca de Truchas,leisure:fishing,-3.790497,-79.287556,"{""leisure"": ""fishing"", ""name"": ""Pesca de Truchas""}"
 10165464878,way,SEC-09,WATER,Muelle Parque Nacional Galápagos,leisure:slipway,-0.741632,-90.306663,"{""highway"": ""service"", ""leisure"": ""slipway"", ""name"": ""Muelle Parque Nacional Galápagos"", ""service"": ""slipway""}"
