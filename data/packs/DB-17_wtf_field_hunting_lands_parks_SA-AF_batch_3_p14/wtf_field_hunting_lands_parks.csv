@@ -260,6 +260,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11590188471,way,SEC-11,FIELD,Wtf Field Hunting Lands Parks (SEC-11),wtf_field_hunting_lands_parks,-14.908713,-64.67211,"{""landuse"": ""forest""}"
 11590188472,way,SEC-11,FIELD,Wtf Field Hunting Lands Parks (SEC-11),wtf_field_hunting_lands_parks,-14.903877,-64.675505,"{""landuse"": ""forest""}"
 11590188473,way,SEC-11,FIELD,Wtf Field Hunting Lands Parks (SEC-11),wtf_field_hunting_lands_parks,-14.903606,-64.675149,"{""landuse"": ""forest""}"
+11594684442,way,SEC-11,FIELD,Wtf Field Hunting Lands Parks (SEC-11),wtf_field_hunting_lands_parks,-16.896766,-62.619003,"{""landuse"": ""forest""}"
 11169678241,way,SEC-12,FIELD,Wtf Field Hunting Lands Parks (SEC-12),wtf_field_hunting_lands_parks,-32.669737,-55.884026,"{""landuse"": ""forest""}"
 11169678242,way,SEC-12,FIELD,Wtf Field Hunting Lands Parks (SEC-12),wtf_field_hunting_lands_parks,-32.672322,-55.884748,"{""landuse"": ""forest""}"
 11169678243,way,SEC-12,FIELD,Wtf Field Hunting Lands Parks (SEC-12),wtf_field_hunting_lands_parks,-32.685525,-55.897831,"{""landuse"": ""forest""}"
