@@ -1,5 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3776558038,node,SEC-11,TRACK,Camino a Jiscojo,highway:unclassified,-18.255412,-66.604361,"{""ford"": ""yes"", ""highway"": ""unclassified"", ""name"": ""Camino a Jiscojo"", ""smoothness"": ""very_bad"", ""surface"": ""ground""}"
+3763457799,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.671872,-64.038026,"{""ford"": ""yes""}"
 3763457883,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.677729,-64.03767,"{""ford"": ""yes""}"
 3763458662,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.79462,-64.115188,"{""ford"": ""yes""}"
 3763458707,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-19.801809,-64.054783,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3789307899,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.460177,-66.439744,"{""ford"": ""yes""}"
 3789308035,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.466644,-66.440771,"{""ford"": ""yes""}"
 3789310496,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.535463,-66.411122,"{""ford"": ""yes""}"
-3789310542,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.536162,-66.430331,"{""ford"": ""yes""}"
