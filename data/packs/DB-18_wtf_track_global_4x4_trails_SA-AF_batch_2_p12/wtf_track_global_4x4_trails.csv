@@ -29,6 +29,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11554549501,way,SEC-09,TRACK,N/A,highway:residential,-4.157239,-80.194947,"{""ford"": ""yes"", ""highway"": ""residential"", ""name"": ""N/A"", ""surface"": ""unpaved""}"
 11555024891,way,SEC-09,TRACK,Calle 5,highway:residential,-0.933884,-78.639269,"{""bicycle"": ""yes"", ""foot"": ""yes"", ""ford"": ""yes"", ""highway"": ""residential"", ""lanes"": ""2"", ""maxspeed"": ""70"", ""name"": ""Calle 5"", ""surface"": ""paved""}"
 11559812341,way,SEC-09,TRACK,morales,highway:unclassified,0.306595,-78.267376,"{""access"": ""destination"", ""bicycle"": ""yes"", ""foot"": ""yes"", ""ford"": ""yes"", ""highway"": ""unclassified"", ""horse"": ""yes"", ""lanes"": ""1"", ""maxspeed"": ""30"", ""motor_vehicle"": ""destination"", ""name"": ""morales"", ""sidewalk:left"": ""yes"", ""surface"": ""unpaved""}"
+11180780691,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.442519,-78.153632,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
 11181482716,way,SEC-09,TRACK,Service (SEC-09),highway:service,0.811692,-79.699654,"{""ford"": ""yes"", ""highway"": ""service""}"
 11183627781,way,SEC-09,TRACK,Track (SEC-09),highway:track,0.920965,-79.640826,"{""highway"": ""track"", ""surface"": ""compacted"", ""tracktype"": ""grade4""}"
 11185429359,way,SEC-09,TRACK,Stream (SEC-09),waterway:stream,-1.057717,-79.494599,"{""ford"": ""yes"", ""layer"": ""-1"", ""tunnel"": ""culvert"", ""waterway"": ""stream""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11582855024,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.081751,-78.677543,"{""highway"": ""track"", ""source"": ""maxar"", ""surface"": ""unpaved"", ""tracktype"": ""grade4""}"
 11582855026,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.083289,-78.695072,"{""highway"": ""track"", ""source"": ""maxar"", ""tracktype"": ""grade5""}"
 11582874617,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.099499,-78.69787,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
-11582874619,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.119701,-78.69516,"{""highway"": ""track"", ""source"": ""maxar"", ""tracktype"": ""grade5""}"
