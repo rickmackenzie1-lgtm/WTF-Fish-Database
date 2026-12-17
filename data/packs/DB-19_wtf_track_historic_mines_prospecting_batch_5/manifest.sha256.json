@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-17T19:50:20.483424+00:00",
+  "db_id": "DB-19",
+  "slug": "wtf_track_historic_mines_prospecting",
+  "pillar": "TRACK",
+  "region": "GLOBAL",
+  "exclude_private": true,
+  "batch_mode": "batch_5",
+  "skip_offset": 0,
+  "record_count": 97,
+  "files": {
+    "wtf_track_historic_mines_prospecting.db.gz": {
+      "sha256": "715900dccf3854aca8e402bdcffebc2c8f9e5ace05857d76a892d005820e1a96",
+      "bytes": 11219
+    },
+    "wtf_track_historic_mines_prospecting.sql.gz": {
+      "sha256": "ff5a02021f7970eb966306df9427d7760f7a02a232b7b2e11a89615207d4a519",
+      "bytes": 14716
+    },
+    "wtf_track_historic_mines_prospecting.csv": {
+      "sha256": "639115e36afdd85ce2c35f51b58f43bd6886f6257e89fa7809ce204cbca913ca",
+      "bytes": 17002
+    }
+  }
+}
