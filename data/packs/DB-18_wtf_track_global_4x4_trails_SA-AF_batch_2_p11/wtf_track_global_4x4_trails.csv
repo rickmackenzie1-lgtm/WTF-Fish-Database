@@ -20,6 +20,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11034282717,way,SEC-09,TRACK,San Andrés-El Castilo-Padilla,highway:unclassified,-4.819647,-79.286451,"{""ford"": ""yes"", ""highway"": ""unclassified"", ""name"": ""San Andrés-El Castilo-Padilla""}"
 11073414864,way,SEC-09,TRACK,La Quebradora,highway:track,-2.027603,-79.907307,"{""highway"": ""track"", ""name"": ""La Quebradora"", ""tracktype"": ""grade4""}"
 11110435440,way,SEC-09,TRACK,Al bosque,highway:unclassified,-0.407914,-77.072078,"{""ford"": ""yes"", ""highway"": ""unclassified"", ""lanes"": ""1"", ""maxspeed"": ""70"", ""name"": ""Al bosque""}"
+10667321020,way,SEC-09,TRACK,Track (SEC-09),highway:track,0.259844,-78.130808,"{""highway"": ""track"", ""source"": ""Bing"", ""tracktype"": ""grade4""}"
 10672497098,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.464174,-77.408364,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
 10684243288,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.804452,-78.633573,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
 10684575667,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.771933,-76.848502,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11180678374,way,SEC-09,TRACK,Track (SEC-09),highway:track,0.55154,-79.636575,"{""highway"": ""track"", ""surface"": ""ground"", ""tracktype"": ""grade4""}"
 11180706557,way,SEC-09,TRACK,Track (SEC-09),highway:track,0.54835,-79.641373,"{""highway"": ""track"", ""surface"": ""ground"", ""tracktype"": ""grade4""}"
 11180715242,way,SEC-09,TRACK,Track (SEC-09),highway:track,0.528567,-79.648578,"{""highway"": ""track"", ""surface"": ""mud"", ""tracktype"": ""grade4""}"
-11180780691,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.442519,-78.153632,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
