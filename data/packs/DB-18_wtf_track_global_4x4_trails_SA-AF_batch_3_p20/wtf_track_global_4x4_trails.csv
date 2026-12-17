@@ -1,5 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3303141962,node,SEC-11,TRACK,La Salvadora,natural:peak,-16.879669,-67.450112,"{""ele"": ""5127"", ""mountain_pass"": ""yes"", ""name"": ""La Salvadora"", ""natural"": ""peak""}"
+3264777680,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-13.738556,-65.582059,"{""ford"": ""yes""}"
 3264780533,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-13.87323,-65.601834,"{""ford"": ""yes""}"
 3264780874,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-13.879337,-65.576844,"{""ford"": ""yes""}"
 3266620802,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.389169,-66.138002,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3342348660,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.263923,-65.987385,"{""ford"": ""yes""}"
 3342381470,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-11.558359,-66.744051,"{""ford"": ""yes""}"
 3342439540,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.253522,-64.154077,"{""ford"": ""yes""}"
-3342439543,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.253541,-64.155014,"{""ford"": ""yes""}"
