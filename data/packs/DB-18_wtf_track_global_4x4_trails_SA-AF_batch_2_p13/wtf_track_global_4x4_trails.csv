@@ -1,4 +1,5 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11582874619,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.119701,-78.69516,"{""highway"": ""track"", ""source"": ""maxar"", ""tracktype"": ""grade5""}"
 11582874620,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.123967,-78.694671,"{""highway"": ""track"", ""source"": ""maxar"", ""surface"": ""unpaved"", ""tracktype"": ""grade5""}"
 11582874621,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.124584,-78.684688,"{""highway"": ""track"", ""source"": ""maxar"", ""surface"": ""unpaved"", ""tracktype"": ""grade5""}"
 11582874622,way,SEC-09,TRACK,Track (SEC-09),highway:track,-2.129992,-78.687333,"{""highway"": ""track"", ""source"": ""maxar"", ""tracktype"": ""grade5""}"
@@ -11,3 +12,4 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11590036701,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.647713,-90.410307,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
 11590036702,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.649933,-90.412782,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
 11590036703,way,SEC-09,TRACK,Track (SEC-09),highway:track,-0.654706,-90.42491,"{""highway"": ""track"", ""tracktype"": ""grade4""}"
+11594654259,way,SEC-09,TRACK,Track (SEC-09),highway:track,-1.88596,-80.733262,"{""highway"": ""track"", ""surface"": ""dirt"", ""tracktype"": ""grade4""}"
