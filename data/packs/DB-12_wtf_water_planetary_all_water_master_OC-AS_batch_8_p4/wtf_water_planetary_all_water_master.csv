@@ -241,7 +241,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4554689374,node,SEC-36,WATER,Motuoha Point,natural:cape,-38.027267,176.404489,"{""name"": ""Motuoha Point"", ""name:en"": ""Motuoha Point"", ""name:mi"": ""Motuoha"", ""natural"": ""cape"", ""ref:linz:place_id"": ""30488"", ""wikidata"": ""Q32284576""}"
 4554689375,node,SEC-36,WATER,Ngarehu Point,natural:cape,-38.026114,176.401936,"{""name"": ""Ngarehu Point"", ""name:en"": ""Ngarehu Point"", ""name:mi"": ""Ngarehu"", ""natural"": ""cape"", ""ref:linz:place_id"": ""32461"", ""wikidata"": ""Q32296622""}"
 4610506425,node,SEC-36,WATER,Waiiti Bay,natural:bay,-35.007586,173.934873,"{""name"": ""Waiiti Bay"", ""name:en"": ""Waiiti Bay"", ""name:mi"": ""Waiiti"", ""natural"": ""bay"", ""ref:linz:place_id"": ""45784"", ""wikidata"": ""Q33616410""}"
-4633938482,node,SEC-36,WATER,Piripiri Point,natural:cape,-36.664426,174.748545,"{""name"": ""Piripiri Point"", ""natural"": ""cape"", ""ref:linz:place_id"": ""36226"", ""wikidata"": ""Q125466784""}"
+4633938482,node,SEC-36,WATER,Piripiri Point,natural:cape,-36.664426,174.748545,"{""ele"": ""45"", ""name"": ""Piripiri Point"", ""natural"": ""cape"", ""ref:linz:place_id"": ""36226"", ""wikidata"": ""Q125466784""}"
 4641287077,node,SEC-36,WATER,Diving Spot,leisure:fishing,-41.103311,174.869722,"{""leisure"": ""fishing"", ""name"": ""Diving Spot""}"
 4742213627,node,SEC-36,WATER,Arch Point,natural:cape,-40.898965,173.053885,"{""name"": ""Arch Point"", ""natural"": ""cape"", ""place"": ""locality"", ""ref:linz:place_id"": ""15657"", ""wikidata"": ""Q32119699""}"
 4742213628,node,SEC-36,WATER,Bark Bay,natural:bay,-40.916871,173.053521,"{""name"": ""Bark Bay"", ""natural"": ""bay"", ""ref:linz:place_id"": ""16176"", ""wikidata"": ""Q32125357""}"
