@@ -7,6 +7,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11396277160,way,SEC-20,WATER,Safaga Soraya,natural:reef,26.773388,33.992224,"{""name"": ""Safaga Soraya"", ""natural"": ""reef"", ""reef"": ""coral"", ""scuba_diving:divespot"": ""yes"", ""scuba_diving:entry"": ""boat"", ""sport"": ""scuba_diving""}"
 11396426964,way,SEC-20,WATER,Shaab Sheer Soraya,natural:reef,26.642277,34.050374,"{""name"": ""Shaab Sheer Soraya"", ""natural"": ""reef"", ""reef"": ""coral"", ""scuba_diving:divespot"": ""yes"", ""scuba_diving:entry"": ""boat"", ""sport"": ""scuba_diving""}"
 11396426968,way,SEC-20,WATER,Shaab Hamdallah,natural:reef,26.629968,34.061342,"{""name"": ""Shaab Hamdallah"", ""natural"": ""reef"", ""reef"": ""coral"", ""scuba_diving:divespot"": ""yes"", ""scuba_diving:entry"": ""boat"", ""sport"": ""scuba_diving""}"
+11221579577,way,SEC-20,WATER,Reef (SEC-20),natural:reef,23.797916,35.798945,"{""natural"": ""reef""}"
 11221579578,way,SEC-20,WATER,Reef (SEC-20),natural:reef,23.796556,35.797067,"{""natural"": ""reef""}"
 11221579579,way,SEC-20,WATER,Reef (SEC-20),natural:reef,23.725012,35.661836,"{""natural"": ""reef""}"
 11221579580,way,SEC-20,WATER,Reef (SEC-20),natural:reef,23.724197,35.664786,"{""natural"": ""reef""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11435146906,way,SEC-20,WATER,Reef (SEC-20),natural:reef,24.217797,35.58583,"{""natural"": ""reef""}"
 11435146907,way,SEC-20,WATER,Reef (SEC-20),natural:reef,24.221381,35.583925,"{""natural"": ""reef""}"
 11435146908,way,SEC-20,WATER,Reef (SEC-20),natural:reef,24.219274,35.58384,"{""natural"": ""reef""}"
-11435146909,way,SEC-20,WATER,Reef (SEC-20),natural:reef,24.218577,35.583707,"{""natural"": ""reef""}"
