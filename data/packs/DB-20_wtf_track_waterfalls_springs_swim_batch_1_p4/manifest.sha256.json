@@ -1,6 +1,6 @@
 {
   "schema_version": "3.8.3",
-  "generated_at_utc": "2026-12-15T23:20:42.979674+00:00",
+  "generated_at_utc": "2026-12-17T21:53:13.417272+00:00",
   "db_id": "DB-20",
   "slug": "wtf_track_waterfalls_springs_swim",
   "pillar": "TRACK",
@@ -8,19 +8,19 @@
   "exclude_private": true,
   "batch_mode": "batch_1_p4",
   "skip_offset": 960,
-  "record_count": 470,
+  "record_count": 471,
   "files": {
     "wtf_track_waterfalls_springs_swim.db.gz": {
-      "sha256": "d3f08c222abd79c05a911bdb658974bdc0a628188bdb904778ca73f00fcc3641",
-      "bytes": 32238
+      "sha256": "8292a8f5eed112da039203ba12dd543a0625ec520fba251a538e8d85a88a5b16",
+      "bytes": 32259
     },
     "wtf_track_waterfalls_springs_swim.sql.gz": {
-      "sha256": "6fcdb890af7bf4481077ffcf747bd67631583ca66416e77e652b9a6b6e1e4593",
-      "bytes": 46616
+      "sha256": "fab16c93a58681f6f10c1de86379117e91b6d7e14beef4c73e8221e10dd1e5e0",
+      "bytes": 46762
     },
     "wtf_track_waterfalls_springs_swim.csv": {
-      "sha256": "18270abe454e7a1c0a9f800555b1eb80d493dd3beff0d998e6a573e52a7d847b",
-      "bytes": 68621
+      "sha256": "71d31f06ac45c7f61bc68ec3a437d6a69e6640d130520444846fed7e1e590335",
+      "bytes": 68771
     }
   }
 }
