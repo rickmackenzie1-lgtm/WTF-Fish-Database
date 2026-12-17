@@ -1,6 +1,7 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4279238221,node,SEC-11,TRACK,4237 m,wtf_track_global_4x4_trails,-20.400505,-66.715826,"{""mountain_pass"": ""yes"", ""name"": ""4237 m""}"
 4279238347,node,SEC-11,TRACK,Lloko Lloko (4028 mts),wtf_track_global_4x4_trails,-16.580441,-68.529541,"{""ele"": ""4028"", ""mountain_pass"": ""yes"", ""name"": ""Lloko Lloko (4028 mts)"", ""place"": ""locality""}"
+4228807409,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.203978,-66.099557,"{""ford"": ""yes""}"
 4228807501,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.206983,-66.103978,"{""ford"": ""yes""}"
 4228807632,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.214737,-66.1277,"{""ford"": ""yes""}"
 4229168347,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.143597,-66.073662,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4316098744,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-22.16325,-67.212959,"{""ford"": ""yes""}"
 4316123770,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-22.176417,-67.221666,"{""ford"": ""yes""}"
 4316289107,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.779633,-63.345904,"{""ford"": ""yes""}"
-4316289188,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.779621,-63.335722,"{""ford"": ""yes""}"
