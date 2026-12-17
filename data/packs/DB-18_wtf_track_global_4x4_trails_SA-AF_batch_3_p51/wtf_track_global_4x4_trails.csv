@@ -1,5 +1,8 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 5996931555,node,SEC-11,TRACK,RN24: Isinuta-Ichoa,wtf_track_global_4x4_trails,-16.593813,-65.793715,"{""ford"": ""yes"", ""name"": ""RN24: Isinuta-Ichoa""}"
+5968288941,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.98811,-65.627861,"{""ford"": ""yes""}"
+5970401891,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-21.530273,-64.744279,"{""ford"": ""yes""}"
+5970766612,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.993411,-65.548757,"{""ford"": ""yes""}"
 5970843614,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-16.998282,-65.544392,"{""ford"": ""yes""}"
 5973393013,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.086393,-65.414269,"{""ford"": ""yes""}"
 5973407495,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.080273,-65.397412,"{""ford"": ""yes""}"
@@ -316,6 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 6061137706,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.758074,-65.141887,"{""ford"": ""yes""}"
 6061137729,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.756857,-65.142372,"{""ford"": ""yes""}"
 6061140167,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.739823,-65.399326,"{""ford"": ""yes""}"
-6061141378,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.746162,-65.346629,"{""ford"": ""yes""}"
-6061141746,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.987291,-65.255071,"{""ford"": ""yes""}"
-6061144476,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.674143,-65.321623,"{""ford"": ""yes""}"
