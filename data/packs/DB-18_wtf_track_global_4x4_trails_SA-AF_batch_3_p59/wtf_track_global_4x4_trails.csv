@@ -1,6 +1,9 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 7103566556,node,SEC-11,TRACK,La Cumbre,wtf_track_global_4x4_trails,-16.34045,-68.038397,"{""elevation"": ""4650"", ""mountain_pass"": ""yes"", ""name"": ""La Cumbre""}"
 7153466310,node,SEC-11,TRACK,La Cumbre,wtf_track_global_4x4_trails,-17.664134,-66.820135,"{""ele"": ""4486"", ""mountain_pass"": ""yes"", ""name"": ""La Cumbre""}"
+7083463484,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.678825,-66.517582,"{""ford"": ""yes""}"
+7083463495,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.677781,-66.517036,"{""ford"": ""yes""}"
+7083463510,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.676198,-66.515951,"{""ford"": ""yes""}"
 7084136546,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.552305,-66.624249,"{""ford"": ""yes""}"
 7085186274,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.209949,-66.691159,"{""ford"": ""yes""}"
 7085186354,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.217855,-66.627867,"{""ford"": ""yes""}"
@@ -316,6 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 7195693739,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-22.184625,-66.79499,"{""ford"": ""yes""}"
 7195693745,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-22.183084,-66.773156,"{""ford"": ""yes""}"
 7195693757,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-22.182508,-66.774763,"{""ford"": ""yes""}"
-7195693762,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-22.180453,-66.778619,"{""ford"": ""yes""}"
-7195693766,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-22.181322,-66.778327,"{""ford"": ""yes""}"
-7195693795,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-22.145962,-66.738859,"{""ford"": ""yes""}"
