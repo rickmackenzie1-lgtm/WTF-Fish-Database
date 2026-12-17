@@ -1,5 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4319087082,node,SEC-11,TRACK,Paso Visviri,wtf_track_global_4x4_trails,-17.591258,-69.475095,"{""ele"": ""4095"", ""mountain_pass"": ""yes"", ""name"": ""Paso Visviri""}"
+4316289188,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.779621,-63.335722,"{""ford"": ""yes""}"
 4316311373,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.768252,-63.392089,"{""ford"": ""yes""}"
 4316412055,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.747791,-63.431441,"{""ford"": ""yes""}"
 4316412062,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.805431,-63.413832,"{""ford"": ""yes""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 4381494219,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.480899,-65.582785,"{""ford"": ""yes""}"
 4381494336,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.484064,-65.564871,"{""ford"": ""yes""}"
 4381494404,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.485664,-65.552972,"{""ford"": ""yes""}"
-4381494424,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.485543,-65.54939,"{""ford"": ""yes""}"
