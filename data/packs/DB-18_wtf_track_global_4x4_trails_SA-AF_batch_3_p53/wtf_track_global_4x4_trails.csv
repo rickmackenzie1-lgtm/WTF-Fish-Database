@@ -1,5 +1,8 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 6261681287,node,SEC-11,TRACK,Paso de Chatalayo,wtf_track_global_4x4_trails,-15.140982,-68.936216,"{""mountain_pass"": ""yes"", ""name"": ""Paso de Chatalayo""}"
+6128425303,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.238087,-65.014384,"{""ford"": ""yes""}"
+6128425502,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.215787,-65.045269,"{""ford"": ""yes""}"
+6128425897,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.231927,-65.036898,"{""ford"": ""yes""}"
 6128426166,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.269461,-65.011762,"{""ford"": ""yes""}"
 6128426520,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.256152,-65.031833,"{""ford"": ""yes""}"
 6128427086,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.211731,-65.032422,"{""ford"": ""yes""}"
@@ -316,6 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 6264409720,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.922891,-63.732267,"{""ford"": ""yes""}"
 6265514780,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-17.945639,-64.627638,"{""ford"": ""yes""}"
 6265831720,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.196562,-69.000033,"{""ford"": ""yes""}"
-6266032333,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-15.173823,-69.046272,"{""ford"": ""yes""}"
-6267276307,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-18.433649,-64.044504,"{""ford"": ""yes""}"
-6269143178,node,SEC-11,TRACK,Wtf Track Global 4X4 Trails (SEC-11),wtf_track_global_4x4_trails,-11.009787,-66.004253,"{""ford"": ""yes""}"
