@@ -626,7 +626,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 10650710600,way,SEC-25,TRACK,Fuel (SEC-25),amenity:fuel,32.012832,35.841233,"{""addr:street"": ""King Abdullah Bin Al-Hussein II"", ""amenity"": ""fuel"", ""brand"": ""Manaseer"", ""building"": ""roof"", ""name:ar"": ""المناصير""}"
 10651970008,way,SEC-25,TRACK,Fuel (SEC-25),amenity:fuel,32.036409,35.833141,"{""addr:street"": ""King Abdullah Bin Al-Hussein II"", ""amenity"": ""fuel"", ""brand"": ""Total"", ""building"": ""roof"", ""name:ar"": ""توتال""}"
 10652581999,way,SEC-25,TRACK,Fuel (SEC-25),amenity:fuel,32.026225,35.836388,"{""addr:street"": ""Princess Haya Bint Al Hussein"", ""amenity"": ""fuel"", ""brand"": ""Jo Petrol"", ""building"": ""roof"", ""name:ar"": ""جوبترول""}"
-10653329482,way,SEC-25,TRACK,Fuel (SEC-25),amenity:fuel,31.992397,35.869048,"{""amenity"": ""fuel"", ""brand"": ""Total"", ""building"": ""roof"", ""name:ar"": ""توتال""}"
+10653329482,way,SEC-25,TRACK,Fuel (SEC-25),amenity:fuel,31.9924,35.869036,"{""amenity"": ""fuel"", ""brand"": ""Total"", ""building"": ""roof"", ""name:ar"": ""توتال""}"
 10654231461,way,SEC-25,TRACK,Fuel (SEC-25),amenity:fuel,31.967025,35.888368,"{""addr:street"": ""Prince Shaker Bin Zeid Street"", ""addr:street:en"": ""Prince Shaker Bin Zeid Street"", ""amenity"": ""fuel"", ""brand"": ""go"", ""building"": ""roof""}"
 10654724497,way,SEC-25,TRACK,Fuel (SEC-25),amenity:fuel,31.96262,35.889149,"{""addr:street"": ""شارع عرار"", ""amenity"": ""fuel"", ""brand"": ""Total"", ""building"": ""roof"", ""name:ar"": ""توتال""}"
 10659300927,way,SEC-25,TRACK,Fuel (SEC-25),amenity:fuel,31.946909,35.909063,"{""amenity"": ""fuel"", ""brand"": ""Jo Petrol"", ""building"": ""roof"", ""name:ar"": ""جوبترول""}"
