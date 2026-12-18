@@ -10,6 +10,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11169529240,way,SEC-20,TRACK,Bedouin Valley Eco Lodge,tourism:camp_site,24.965852,34.930376,"{""name"": ""Bedouin Valley Eco Lodge"", ""tourism"": ""camp_site"", ""website"": ""https://www.facebook.com/ecolodgebedouinvalley/""}"
 11232642506,way,SEC-20,TRACK,منطقة ورش العمل,amenity:shelter,30.103144,31.336098,"{""amenity"": ""shelter"", ""name"": ""منطقة ورش العمل"", ""name:ar"": ""منطقة ورش العمل"", ""name:en"": ""Workshop Area"", ""shelter_type"": ""sun_shelter""}"
 11232642507,way,SEC-20,TRACK,منطقة ورش العمل,amenity:shelter,30.103226,31.336235,"{""amenity"": ""shelter"", ""name"": ""منطقة ورش العمل"", ""name:ar"": ""منطقة ورش العمل"", ""name:en"": ""Workshop Area"", ""shelter_type"": ""sun_shelter""}"
+10766091993,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,26.987105,33.89597,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""sun_shelter""}"
 10766091994,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,26.98708,33.895903,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""sun_shelter""}"
 10766091995,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,26.987109,33.895748,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""sun_shelter""}"
 10766091996,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,26.987175,33.895682,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""sun_shelter""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11236245017,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.082436,31.500983,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11236245018,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.082591,31.500775,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11236245019,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.08269,31.500802,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
-11236293879,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.119094,31.610668,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
