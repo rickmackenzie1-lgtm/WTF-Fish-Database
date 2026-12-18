@@ -1,4 +1,5 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11549585626,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.655409,-5.675524,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""bin"": ""yes"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
 11549603660,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.650518,-5.675352,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
 11549607254,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.648465,-5.675562,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
 11549611652,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.639305,-5.676484,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
@@ -17,7 +18,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11551932432,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.777078,-8.112588,"{""amenity"": ""shelter"", ""building"": ""roof"", ""roof:colour"": ""grey"", ""roof:shape"": ""flat"", ""shelter_type"": ""weather_shelter""}"
 11552269839,way,SEC-13,TRACK,Caravan Site (SEC-13),tourism:caravan_site,52.084408,-7.621419,"{""description"": ""48h kostenlos mit VE"", ""sanitary_dump_station"": ""yes"", ""tourism"": ""caravan_site""}"
 11553252458,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,51.795535,-8.251565,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""gazebo""}"
-11553531871,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.63468,-5.936827,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""building"": ""no"", ""lit"": ""yes"", ""shelter_type"": ""gazebo""}"
+11553531871,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.63468,-5.936827,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""building"": ""outbuilding"", ""lit"": ""yes"", ""shelter_type"": ""gazebo""}"
 11553941167,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.58789,-5.933054,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""bin"": ""yes"", ""building"": ""yes"", ""layer"": ""1"", ""shelter_type"": ""public_transport""}"
 11554294761,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.588766,-5.95432,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
 11554528990,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,51.82368,-8.246422,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""weather_shelter""}"
