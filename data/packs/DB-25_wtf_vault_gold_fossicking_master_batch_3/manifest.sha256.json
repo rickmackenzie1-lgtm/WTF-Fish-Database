@@ -1,0 +1,26 @@
+{
+  "schema_version": "3.8.3",
+  "generated_at_utc": "2026-12-18T09:20:49.322832+00:00",
+  "db_id": "DB-25",
+  "slug": "wtf_vault_gold_fossicking_master",
+  "pillar": "VAULT",
+  "region": "GLOBAL",
+  "exclude_private": true,
+  "batch_mode": "batch_3",
+  "skip_offset": 0,
+  "record_count": 484,
+  "files": {
+    "wtf_vault_gold_fossicking_master.db.gz": {
+      "sha256": "b9c5b9d1113b36b39b963fc4179db187f1aa236f61c590db3fb53ccc216991b2",
+      "bytes": 49610
+    },
+    "wtf_vault_gold_fossicking_master.sql.gz": {
+      "sha256": "5226c54d604c7cc2eaaeb08c8086eac1995dace46d1759fe4ba2b147682bf33c",
+      "bytes": 65815
+    },
+    "wtf_vault_gold_fossicking_master.csv": {
+      "sha256": "a1576ad41c0acfaa5e14019624be88682116524086af4d69ecadb4e83b4a4c8b",
+      "bytes": 106922
+    }
+  }
+}
