@@ -1,6 +1,6 @@
 {
   "schema_version": "3.8.3",
-  "generated_at_utc": "2026-12-16T03:56:24.215463+00:00",
+  "generated_at_utc": "2026-12-18T01:09:29.219307+00:00",
   "db_id": "DB-21",
   "slug": "wtf_track_viewpoints_darksky_capes",
   "pillar": "TRACK",
@@ -11,11 +11,11 @@
   "record_count": 320,
   "files": {
     "wtf_track_viewpoints_darksky_capes.db.gz": {
-      "sha256": "4d8ff28d686f063c18e9e1155e1ec90b3d05bf9f82fb18733c9f7109c89bd24b",
+      "sha256": "7eb9ab42e0df494e3dd2bef2b40033f1c6987fd680ddcbe3de3a52e0f80371f7",
       "bytes": 17253
     },
     "wtf_track_viewpoints_darksky_capes.sql.gz": {
-      "sha256": "65205d4247063fa9467313b995443cf8593acfe2f2f03d056407181a63d71d1e",
+      "sha256": "9e092258a12d2cb40e323f07279dafd3de7b4c370937dc744e5b24eb00901519",
       "bytes": 25495
     },
     "wtf_track_viewpoints_darksky_capes.csv": {
