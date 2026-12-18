@@ -13,6 +13,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11279040120,way,SEC-13,TRACK,Mourne Camping,tourism:camp_site,54.174601,-5.875197,"{""name"": ""Mourne Camping"", ""tourism"": ""camp_site""}"
 11287368258,way,SEC-13,TRACK,Watertop Camping,tourism:camp_site,55.175693,-6.127603,"{""name"": ""Watertop Camping"", ""tourism"": ""camp_site""}"
 11293759191,way,SEC-13,TRACK,McCann's House Bothy,tourism:wilderness_hut,53.995058,-9.536592,"{""access"": ""yes"", ""building"": ""yes"", ""fee"": ""no"", ""fireplace"": ""no"", ""name"": ""McCann's House Bothy"", ""tourism"": ""wilderness_hut""}"
+11216352659,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.603649,-5.929722,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""bin"": ""no"", ""building"": ""yes"", ""lit"": ""yes"", ""shelter_type"": ""public_transport""}"
 11216354088,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.59795,-5.930159,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
 11216424057,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.595164,-5.936217,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
 11216867263,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.702765,-6.096961,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""bin"": ""yes"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11295022392,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.323995,-6.420538,"{""amenity"": ""shelter"", ""building"": ""roof"", ""layer"": ""1"", ""shelter_type"": ""gazebo""}"
 11295342465,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.32594,-6.413682,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""weather_shelter""}"
 11295640340,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.354147,-6.263576,"{""amenity"": ""shelter"", ""building"": ""yes"", ""building:levels"": ""1""}"
-11295640341,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.35393,-6.263397,"{""amenity"": ""shelter"", ""building"": ""yes""}"
