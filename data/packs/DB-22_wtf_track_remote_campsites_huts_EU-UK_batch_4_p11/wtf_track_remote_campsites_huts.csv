@@ -1,4 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11563560273,way,SEC-16,TRACK,Vanaküla,amenity:shelter,59.357068,27.241116,"{""amenity"": ""shelter"", ""building"": ""yes"", ""name"": ""Vanaküla"", ""shelter_type"": ""public_transport""}"
+11563593519,way,SEC-16,TRACK,Käru tee,amenity:shelter,58.821643,25.142617,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""bin"": ""yes"", ""name"": ""Käru tee"", ""shelter_type"": ""public_transport""}"
 11563988935,way,SEC-16,TRACK,Roopa,amenity:shelter,58.348753,26.697687,"{""amenity"": ""shelter"", ""name"": ""Roopa"", ""shelter_type"": ""public_transport""}"
 11565864870,way,SEC-16,TRACK,Lai,amenity:shelter,59.351064,26.357288,"{""amenity"": ""shelter"", ""name"": ""Lai"", ""shelter_type"": ""public_transport""}"
 11566500803,way,SEC-16,TRACK,Jaama,amenity:shelter,59.369313,28.200571,"{""amenity"": ""shelter"", ""name"": ""Jaama"", ""shelter_type"": ""public_transport""}"
