@@ -118,7 +118,8 @@ jobs:
             echo "Failed to push ${DB_ID} (${REGION}) (${label}) after 8 attempts."
             return 1
           }
-
+          START_TS=$(date +%s)
+          MAX_RUNTIME_SEC=$((310 * 60))
           IS_BIO="false"
           case "$DB_ID" in
             DB-01|DB-02|DB-03|DB-04|DB-05|DB-06|DB-07|DB-08|DB-09|DB-10|DB-11|DB-13|DB-14|DB-15|DB-16|DB-24)
