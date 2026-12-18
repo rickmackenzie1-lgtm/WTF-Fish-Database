@@ -1,6 +1,6 @@
 {
-  "schema_version": "3.8.3",
-  "generated_at_utc": "2026-12-17T01:10:06.562907+00:00",
+  "schema_version": "3.9.0",
+  "generated_at_utc": "2026-12-18T22:35:57.002868+00:00",
   "db_id": "DB-12",
   "slug": "wtf_water_planetary_all_water_master",
   "pillar": "WATER",
@@ -11,16 +11,16 @@
   "record_count": 640,
   "files": {
     "wtf_water_planetary_all_water_master.db.gz": {
-      "sha256": "ff965ad709ef888345dc81dab04cb67c75281e1e49e5a59ee526f028f50dab73",
-      "bytes": 44603
+      "sha256": "517831bfd7491ae80280b7d7ff49f3aaf15d5698daa9bc488ab5d99c6c9b52d0",
+      "bytes": 50765
     },
     "wtf_water_planetary_all_water_master.sql.gz": {
-      "sha256": "1c2ad8aa794ee5d529ff498fe74524343ce91b745eaa48a8564e88e2c0125b10",
-      "bytes": 63195
+      "sha256": "269277782baa56297365a389b32f65536ea2cd80fb78e4f537273714c7cbbef8",
+      "bytes": 70489
     },
     "wtf_water_planetary_all_water_master.csv": {
-      "sha256": "897a6b7e678184622d12b3be968bea50f04f72bef191508af3746874bc170f86",
-      "bytes": 109291
+      "sha256": "cf5183f2aa5ed789d195c7ba767531f44c21896bede3bcff2be2008fc0a8783e",
+      "bytes": 149043
     }
   }
 }
