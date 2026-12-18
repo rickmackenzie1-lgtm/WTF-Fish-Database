@@ -119,10 +119,21 @@ jobs:
             return 1
           }
 
-          START_TS=$(date +%s)
-          MAX_RUNTIME_SEC=$((310 * 60))
+          IS_BIO="false"
+          case "$DB_ID" in
+            DB-01|DB-02|DB-03|DB-04|DB-05|DB-06|DB-07|DB-08|DB-09|DB-10|DB-11|DB-13|DB-14|DB-15|DB-16|DB-24)
+              IS_BIO="true"
+              ;;
+          esac
 
-          if [ "$BATCH_MODE" = "auto_all" ]; then
+          if [ "$IS_BIO" = "true" ]; then
+            echo "=== [${DB_ID}] Running single full biological harvest ==="
+            python scripts/harvest_individual_db.py \
+              --db-id "$DB_ID" \
+              --region "GLOBAL" \
+              --batch-mode "full"
+            push_changes "full"
+          elif [ "$BATCH_MODE" = "auto_all" ]; then
             for b in 1 2 3 4 5 6 7 8; do
               p=1
               while true; do
