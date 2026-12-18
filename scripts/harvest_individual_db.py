@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field) Planetary Database Harvester v3.8.3
+WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.0
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
-across all 28 Water, Track, Field, Biological, and Curated Discovery Vault packs.
+across all 33 Water, Track, Field, HSE, Biological, Curated Vault, and Outreach packs.
 
-v3.8.3 Upgrades:
-  - Removed 240s hard download cap so large extracts (Australia, NZ, Alaska) complete
-  - Added curl resume (-C -) to continue interrupted downloads without restarting at 0 MB
-  - Added local runner PBF cache (/tmp/wtf_geofabrik_cache) so multi-pass drains
-    download each sector ONCE instead of re-downloading on every pass
-  - Continental shard filtering (--region OC-AS | NA | SA-AF | EU-UK | GLOBAL)
-  - Hard Private-Property & Rural Farm-Dam Exclusion Filter (--exclude-private)
-  - Commercial / Paid-Access Exception: keeps paid public venues (fee=yes,
-    access=customers/permissive) such as caravan parks, marinas, and paid 4x4 parks
+v3.9.0 Upgrades:
+- Added DB-29 (Reservoirs, Dams, Weirs, Lakes, Named Rivers, Jetties, Wrecks & Beaches)
+- Added DB-30 (Dedicated Tackle & Bait + Dedicated Marine/Boat/Chandlery/Dive + Marine Fuel)
+- Added DB-31 (4WD-Only Tracks, Touring Rest Areas & Bylaws, Dump Points, Picnic/BBQ & Resupply)
+- Added DB-32 (Public Wetlands, State Forests, Hunting Ranges, Hospitals, Clinics, Helipads & HSE)
+- Added DB-33 (Global Rural Business Outreach Directory with Published Contact Details)
+- Upgraded to 4-Tier Access Gate: PURGE_NO_TRESPASS | PAID_BOOKING_REQUIRED | PAID_ENTRY | PUBLIC_FREE
+- Added structured bylaws_summary & wallet_requirements columns to SQLite, FTS5 & CSV
+- Fixed curl (7) silent false-drain bug by raising RuntimeError on download failure
 """
 
 from __future__ import annotations
@@ -44,8 +44,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.8.3"
-USER_AGENT = "WTF-Planetary-Harvester/3.8.3 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.9.0"
+USER_AGENT = "WTF-Planetary-Harvester/3.9.0 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -99,93 +99,159 @@ REGION_URL_FILTERS: Dict[str, Tuple[str, ...]] = {
     "EU-UK": ("/europe/",),
 }
 
-# Complete 28-Pack Registry (Water • Track • Field • Biological • Vaults)
+# Complete 33-Pack Registry (Water • Track • Field • HSE • Biological • Vaults • Outreach)
 PACK_REGISTRY: Dict[str, Dict] = {
     # BIOLOGICAL SPECIES PACKS (iNaturalist Taxon Sweep)
     "DB-01": {
-        "slug": "wtf_water_saltwater_pelagic_reef", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47178, "cap": 4500, "habitat": "Saltwater / Pelagic & Reef",
+        "slug": "wtf_water_saltwater_pelagic_reef",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47178,
+        "cap": 4500,
+        "habitat": "Saltwater / Pelagic & Reef",
         "desc": "Global Saltwater Gamefish, Pelagics, Sharks, Rays & Reef Species",
     },
     "DB-02": {
-        "slug": "wtf_water_freshwater_river_lake", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47178, "cap": 4500, "habitat": "Freshwater / River & Lake",
+        "slug": "wtf_water_freshwater_river_lake",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47178,
+        "cap": 4500,
+        "habitat": "Freshwater / River & Lake",
         "desc": "Global Freshwater Sportfish, Bass, Trout, Murray Cod, Perch & Catfish",
     },
     "DB-03": {
-        "slug": "wtf_water_estuary_brackish", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47178, "cap": 3500, "habitat": "Estuary / Mangrove & Brackish",
+        "slug": "wtf_water_estuary_brackish",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47178,
+        "cap": 3500,
+        "habitat": "Estuary / Mangrove & Brackish",
         "desc": "Estuarine & Mangrove Species: Barramundi, Flathead, Bream, Jacks & Snook",
     },
     "DB-04": {
-        "slug": "wtf_water_crustaceans_cephalopods", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47120, "cap": 3000, "habitat": "Marine / Benthic & Pelagic",
+        "slug": "wtf_water_crustaceans_cephalopods",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47120,
+        "cap": 3000,
+        "habitat": "Marine / Benthic & Pelagic",
         "desc": "Crabs, Lobsters, Prawns, Squid, Cuttlefish, Octopus & Shellfish",
     },
     "DB-05": {
-        "slug": "wtf_water_juvenile_larval_morphs", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47178, "cap": 3000, "habitat": "Nursery / Reef & Estuary",
+        "slug": "wtf_water_juvenile_larval_morphs",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47178,
+        "cap": 3000,
+        "habitat": "Nursery / Reef & Estuary",
         "desc": "Juvenile & Sub-Adult Fish Coloration Morphs for Size-Limit Protection",
     },
     "DB-06": {
-        "slug": "wtf_water_dangerous_venomous_marine", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47119, "cap": 2500, "habitat": "Coastal / Reef & Deep",
+        "slug": "wtf_water_dangerous_venomous_marine",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47119,
+        "cap": 2500,
+        "habitat": "Coastal / Reef & Deep",
         "desc": "Venomous & Hazardous Marine Life: Stonefish, Box Jellyfish, Sea Snakes & Blue-Ringed Octopus",
     },
     "DB-07": {
-        "slug": "wtf_water_deepsea_abyssal", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47178, "cap": 2500, "habitat": "Deep-Drop / Continental Shelf",
+        "slug": "wtf_water_deepsea_abyssal",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47178,
+        "cap": 2500,
+        "habitat": "Deep-Drop / Continental Shelf",
         "desc": "Deep-Drop & Bathyal Species: Hapuka, Blue-Eye Trevalla, Gemfish & Alfonsino",
     },
     "DB-08": {
-        "slug": "wtf_water_aquatic_flora_kelp", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47126, "cap": 2500, "habitat": "Marine & Freshwater Flora",
+        "slug": "wtf_water_aquatic_flora_kelp",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47126,
+        "cap": 2500,
+        "habitat": "Marine & Freshwater Flora",
         "desc": "Kelp Forests, Seagrass Beds, Mangroves & Freshwater Structure Indicators",
     },
     "DB-09": {
-        "slug": "wtf_water_baitfish_forage", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47178, "cap": 3000, "habitat": "Baitball / Pelagic & Coastal",
+        "slug": "wtf_water_baitfish_forage",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47178,
+        "cap": 3000,
+        "habitat": "Baitball / Pelagic & Coastal",
         "desc": "Forage & Baitfish Species: Pilchards, Garfish, Mullet, Herring & Anchovies",
     },
     "DB-10": {
-        "slug": "wtf_water_regulations_bag_size", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47178, "cap": 2000, "habitat": "Jurisdiction Compliance",
+        "slug": "wtf_water_regulations_bag_size",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47178,
+        "cap": 2000,
+        "habitat": "Jurisdiction Compliance",
         "desc": "Protected, No-Take & Regulated Species Reference Matrix",
     },
     "DB-11": {
-        "slug": "wtf_water_hybrid_lookalikes", "pillar": "WATER", "kind": "bio",
-        "taxon_id": 47178, "cap": 2000, "habitat": "Forensic Lookalike Matrix",
+        "slug": "wtf_water_hybrid_lookalikes",
+        "pillar": "WATER",
+        "kind": "bio",
+        "taxon_id": 47178,
+        "cap": 2000,
+        "habitat": "Forensic Lookalike Matrix",
         "desc": "Protected vs Legal Lookalike Species Comparison Reference",
     },
     "DB-13": {
-        "slug": "wtf_field_large_game_mammals", "pillar": "FIELD", "kind": "bio",
-        "taxon_id": 40151, "cap": 3500, "habitat": "Forest / Alpine & Savanna",
+        "slug": "wtf_field_large_game_mammals",
+        "pillar": "FIELD",
+        "kind": "bio",
+        "taxon_id": 40151,
+        "cap": 3500,
+        "habitat": "Forest / Alpine & Savanna",
         "desc": "Global Deer, Elk, Moose, Wild Boar, Antelope & Large Game Mammals",
     },
     "DB-14": {
-        "slug": "wtf_field_waterfowl_upland_birds", "pillar": "FIELD", "kind": "bio",
-        "taxon_id": 3, "cap": 4000, "habitat": "Wetland / Woodland & Grassland",
+        "slug": "wtf_field_waterfowl_upland_birds",
+        "pillar": "FIELD",
+        "kind": "bio",
+        "taxon_id": 3,
+        "cap": 4000,
+        "habitat": "Wetland / Woodland & Grassland",
         "desc": "Ducks, Geese, Quail, Pheasant, Grouse & Upland Game Birds",
     },
     "DB-15": {
-        "slug": "wtf_field_tracks_scat_sign", "pillar": "FIELD", "kind": "bio",
-        "taxon_id": 40151, "cap": 2500, "habitat": "Spoor / Trail & Terrain Sign",
+        "slug": "wtf_field_tracks_scat_sign",
+        "pillar": "FIELD",
+        "kind": "bio",
+        "taxon_id": 40151,
+        "cap": 2500,
+        "habitat": "Spoor / Trail & Terrain Sign",
         "desc": "Animal Spoor, Hoofprints, Scat & Wildlife Sign Identification Reference",
     },
     "DB-16": {
-        "slug": "wtf_field_venomous_snakes_flora", "pillar": "FIELD", "kind": "bio",
-        "taxon_id": 26036, "cap": 3000, "habitat": "Bush / Outback & Trailside",
+        "slug": "wtf_field_venomous_snakes_flora",
+        "pillar": "FIELD",
+        "kind": "bio",
+        "taxon_id": 26036,
+        "cap": 3000,
+        "habitat": "Bush / Outback & Trailside",
         "desc": "Venomous Snakes, Spiders, Ticks & Hazardous Bush/Trailside Hazards",
     },
     "DB-24": {
-        "slug": "wtf_track_geology_minerals_gold", "pillar": "TRACK", "kind": "bio",
-        "taxon_id": 47126, "cap": 2000, "habitat": "Alluvial / Quartz & Outcrop",
+        "slug": "wtf_track_geology_minerals_gold",
+        "pillar": "TRACK",
+        "kind": "bio",
+        "taxon_id": 47126,
+        "cap": 2000,
+        "habitat": "Alluvial / Quartz & Outcrop",
         "desc": "Indicator Flora & Geological Outcrop Field Reference for Fossicking",
     },
-
     # GLOBAL OSM SPATIAL PACKS (Geofabrik PBF Nodes + Ways — Public & Paid-Access Only)
     "DB-12": {
-        "slug": "wtf_water_planetary_all_water_master", "pillar": "WATER", "kind": "osm", "cap": 5000,
+        "slug": "wtf_water_planetary_all_water_master",
+        "pillar": "WATER",
+        "kind": "osm",
+        "cap": 5000,
         "osm_clauses": [
             '["leisure"="slipway"]',
             '["leisure"="marina"]',
@@ -200,7 +266,10 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Planetary All-Water Master: Public & Commercial Boat Ramps, Slipways, Marinas, Reefs, Bays & Fishing Spots",
     },
     "DB-17": {
-        "slug": "wtf_field_hunting_lands_parks", "pillar": "FIELD", "kind": "osm", "cap": 4000,
+        "slug": "wtf_field_hunting_lands_parks",
+        "pillar": "FIELD",
+        "kind": "osm",
+        "cap": 4000,
         "osm_clauses": [
             '["boundary"="national_park"]',
             '["leisure"="nature_reserve"]',
@@ -211,7 +280,10 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Global Public Lands, State Forests, National Parks & Wildlife Reserves (Private Lands Purged)",
     },
     "DB-18": {
-        "slug": "wtf_track_global_4x4_trails", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+        "slug": "wtf_track_global_4x4_trails",
+        "pillar": "TRACK",
+        "kind": "osm",
+        "cap": 4000,
         "osm_clauses": [
             '["mountain_pass"="yes"]',
             '["ford"="yes"]',
@@ -222,7 +294,10 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Planetary Public & Paid-Park Grade 4-5 4x4 Trails, River Fords & Mountain Passes across Global Sectors",
     },
     "DB-19": {
-        "slug": "wtf_track_historic_mines_prospecting", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+        "slug": "wtf_track_historic_mines_prospecting",
+        "pillar": "TRACK",
+        "kind": "osm",
+        "cap": 4000,
         "osm_clauses": [
             '["historic"="mine"]',
             '["man_made"="mineshaft"]',
@@ -234,7 +309,10 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Historic Mines, Adits, Shafts & Public Gold/Mineral Fossicking Zones Worldwide",
     },
     "DB-20": {
-        "slug": "wtf_track_waterfalls_springs_swim", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+        "slug": "wtf_track_waterfalls_springs_swim",
+        "pillar": "TRACK",
+        "kind": "osm",
+        "cap": 4000,
         "osm_clauses": [
             '["waterway"="waterfall"]',
             '["natural"="hot_spring"]',
@@ -246,7 +324,10 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Public & Paid-Access Waterfalls, Thermal Hot Springs, Fresh Springs & Wild Swimming Holes",
     },
     "DB-21": {
-        "slug": "wtf_track_viewpoints_darksky_capes", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+        "slug": "wtf_track_viewpoints_darksky_capes",
+        "pillar": "TRACK",
+        "kind": "osm",
+        "cap": 4000,
         "osm_clauses": [
             '["tourism"="viewpoint"]',
             '["natural"="peak"]',
@@ -258,7 +339,10 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Public Ridge Viewpoints, Coastal Capes, Lighthouses & Dark-Sky Lookouts",
     },
     "DB-22": {
-        "slug": "wtf_track_remote_campsites_huts", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+        "slug": "wtf_track_remote_campsites_huts",
+        "pillar": "TRACK",
+        "kind": "osm",
+        "cap": 4000,
         "osm_clauses": [
             '["tourism"="camp_site"]',
             '["tourism"="wilderness_hut"]',
@@ -270,7 +354,10 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "desc": "Public & Commercial Bush Campsites, Caravan Parks, Wilderness Huts & Alpine Shelters",
     },
     "DB-23": {
-        "slug": "wtf_track_remote_fuel_resupply", "pillar": "TRACK", "kind": "osm", "cap": 4000,
+        "slug": "wtf_track_remote_fuel_resupply",
+        "pillar": "TRACK",
+        "kind": "osm",
+        "cap": 4000,
         "osm_clauses": [
             '["amenity"="fuel"]',
             '["amenity"="charging_station"]',
@@ -281,31 +368,42 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "include_ways": True,
         "desc": "Public & Commercial Fuel Stops, EV Chargers, Ranger Stations, Drinking Water & Emergency Comms",
     },
-
     # CURATED DISCOVERY VAULT PACKS (DB-25 .. DB-28)
     "DB-25": {
-        "slug": "wtf_vault_gold_fossicking_master", "pillar": "VAULT", "kind": "vault", "cap": 4000,
+        "slug": "wtf_vault_gold_fossicking_master",
+        "pillar": "VAULT",
+        "kind": "vault",
+        "cap": 4000,
         "vault_theme": "GOLD & MINERAL FOSSICKING VAULT",
         "osm_clauses": ['["historic"="mine"]', '["man_made"="mineshaft"]', '["man_made"="adit"]'],
         "include_ways": True,
         "desc": "Curated Alluvial Gold & Historic Mine Discovery Vault (Public & Paid Access Only)",
     },
     "DB-26": {
-        "slug": "wtf_vault_wild_swim_thermal_master", "pillar": "VAULT", "kind": "vault", "cap": 4000,
+        "slug": "wtf_vault_wild_swim_thermal_master",
+        "pillar": "VAULT",
+        "kind": "vault",
+        "cap": 4000,
         "vault_theme": "WILD SWIM & THERMAL SPRINGS VAULT",
         "osm_clauses": ['["waterway"="waterfall"]', '["natural"="hot_spring"]', '["leisure"="swimming_area"]'],
         "include_ways": True,
         "desc": "Curated Secluded Waterfalls, Thermal Springs & Fresh Swimming Holes Vault (Public & Paid Access Only)",
     },
     "DB-27": {
-        "slug": "wtf_vault_secluded_lookouts_astrophotography", "pillar": "VAULT", "kind": "vault", "cap": 4000,
+        "slug": "wtf_vault_secluded_lookouts_astrophotography",
+        "pillar": "VAULT",
+        "kind": "vault",
+        "cap": 4000,
         "vault_theme": "SECLUDED LOOKOUTS & DARK-SKY VAULT",
         "osm_clauses": ['["tourism"="viewpoint"]', '["man_made"="lighthouse"]', '["natural"="peak"]'],
         "include_ways": True,
         "desc": "Curated High-Elevation Lookouts, Headlands & Zero-Light-Pollution Camps (Public & Paid Access Only)",
     },
     "DB-28": {
-        "slug": "wtf_vault_extreme_4x4_overland_master", "pillar": "VAULT", "kind": "vault", "cap": 4000,
+        "slug": "wtf_vault_extreme_4x4_overland_master",
+        "pillar": "VAULT",
+        "kind": "vault",
+        "cap": 4000,
         "vault_theme": "EXTREME 4X4 OVERLAND & TRAILS VAULT",
         "osm_clauses": [
             '["mountain_pass"="yes"]',
@@ -316,93 +414,341 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "include_ways": True,
         "desc": "Curated Technical 4x4 Overland Routes, River Crossings & High-Country Passes Vault (Public & Paid Access Only)",
     },
+    # EXPANSION PACKS (DB-29 .. DB-33 — Reservoirs, Resupply, 4WD/Bylaws, Wetlands/HSE & Global Outreach)
+    "DB-29": {
+        "slug": "wtf_water_inland_reservoirs_structures_wrecks",
+        "pillar": "WATER",
+        "kind": "osm",
+        "cap": 5000,
+        "osm_clauses": [
+            '["water"="reservoir"]',
+            '["landuse"="reservoir"]',
+            '["waterway"="dam"]',
+            '["waterway"="weir"]',
+            '["water"="lake"]',
+            '["water"="lagoon"]',
+            '["water"="oxbow"]',
+            '["waterway"="river"]["name"]',
+            '["waterway"="canal"]["name"]',
+            '["waterway"="lock_gate"]',
+            '["man_made"="pier"]',
+            '["man_made"="jetty"]',
+            '["man_made"="breakwater"]',
+            '["man_made"="groyne"]',
+            '["man_made"="quay"]',
+            '["seamark:type"="wreck"]',
+            '["historic"="wreck"]',
+            '["seamark:type"="anchorage"]',
+            '["seamark:type"="mooring"]',
+            '["natural"="shoal"]',
+            '["natural"="beach"]["name"]',
+        ],
+        "include_ways": True,
+        "desc": "Public Reservoirs, Dams, Weirs, Lakes, Named Rivers, Jetties, Breakwaters, Offshore Wrecks & Beaches",
+    },
+    "DB-30": {
+        "slug": "wtf_water_tackle_bait_marine_resupply",
+        "pillar": "WATER",
+        "kind": "osm",
+        "cap": 4000,
+        "osm_clauses": [
+            '["shop"="fishing"]',
+            '["shop"="marine"]',
+            '["shop"="boat"]',
+            '["shop"="chandlery"]',
+            '["shop"="scuba_diving"]',
+            '["waterway"="fuel"]',
+            '["seamark:type"="bunker_station"]',
+        ],
+        "include_ways": True,
+        "desc": "Dedicated Tackle & Bait Stores, Marine Chandleries, Boat/Dive Resupply & On-Water Fuel Wharves",
+    },
+    "DB-31": {
+        "slug": "wtf_track_4wd_touring_rest_bylaws",
+        "pillar": "TRACK",
+        "kind": "osm",
+        "cap": 5000,
+        "osm_clauses": [
+            '["4wd_only"="yes"]',
+            '["highway"="track"]["tracktype"="grade3"]["name"]',
+            '["leisure"="offroad_track"]',
+            '["sport"="4wd"]',
+            '["highway"="rest_area"]',
+            '["highway"="services"]',
+            '["amenity"="sanitary_dump_station"]',
+            '["tourism"="picnic_site"]',
+            '["amenity"="bbq"]',
+            '["amenity"="toilets"]',
+            '["amenity"="shower"]',
+            '["amenity"="water_point"]',
+            '["amenity"="parking"]["overnight"="yes"]',
+            '["amenity"="parking"]["caravan"="yes"]',
+            '["amenity"="compressed_air"]',
+            '["shop"="tyres"]',
+            '["shop"="car_repair"]',
+            '["shop"="car_parts"]',
+            '["shop"="outdoor"]',
+            '["shop"="gas"]',
+            '["shop"="hardware"]',
+        ],
+        "include_ways": True,
+        "desc": "4WD-Only Tracks, Touring Rest Areas & Bylaws, Caravan Dump Points, Picnic/BBQ Sites & Auto/Gas Resupply",
+    },
+    "DB-32": {
+        "slug": "wtf_field_hse_wetlands_ranges_medevac",
+        "pillar": "HSE",
+        "kind": "osm",
+        "cap": 5000,
+        "osm_clauses": [
+            '["natural"="wetland"]["name"]',
+            '["boundary"="forest"]',
+            '["amenity"="hunting_stand"]',
+            '["leisure"="shooting_range"]',
+            '["sport"="shooting"]',
+            '["shop"="hunting"]',
+            '["shop"="weapons"]',
+            '["highway"="trailhead"]',
+            '["tourism"="information"]["information"="board"]',
+            '["amenity"="hospital"]',
+            '["amenity"="clinic"]',
+            '["amenity"="pharmacy"]',
+            '["aeroway"="helipad"]',
+            '["emergency"="landing_site"]',
+            '["amenity"="police"]',
+            '["amenity"="fire_station"]',
+            '["amenity"="coast_guard"]',
+            '["amenity"="rescue_station"]',
+            '["emergency"="defibrillator"]',
+            '["emergency"="life_ring"]',
+            '["emergency"="assembly_point"]',
+            '["man_made"="monitoring_station"]',
+            '["man_made"="communications_tower"]',
+        ],
+        "include_ways": True,
+        "desc": "Public Wetlands, State Forests, Hunting Ranges, Hospitals, Clinics, Helipads, Rescue Bases & Comms Towers",
+    },
+    "DB-33": {
+        "slug": "wtf_global_rural_stays_stations_outreach",
+        "pillar": "FIELD",
+        "kind": "osm",
+        "cap": 5000,
+        "osm_clauses": [
+            '["tourism"="farm_stay"]',
+            '["tourism"="camp_site"]["website"]',
+            '["tourism"="camp_site"]["email"]',
+            '["tourism"="camp_site"]["contact:email"]',
+            '["tourism"="caravan_site"]["website"]',
+            '["tourism"="caravan_site"]["email"]',
+            '["tourism"="chalet"]["website"]',
+            '["tourism"="guest_house"]["rural"="yes"]',
+            '["place"="farm"]["website"]',
+            '["place"="farm"]["email"]',
+            '["place"="farm"]["contact:email"]',
+            '["leisure"="fishing"]["website"]',
+            '["leisure"="fishing"]["email"]',
+        ],
+        "include_ways": True,
+        "desc": "Global Rural Business Outreach Directory: Farm Stays, Station Stays, Paid Campgrounds & Commercial Fisheries with Published Contact Details",
+    },
 }
 
-
 # ---------------------------------------------------------------------------
-# PRIVATE-PROPERTY & RURAL FARM-DAM HARD EXCLUSION FILTER (ZERO TRESPASS RISK)
-# Allows commercial / paid-access venues (fee=yes, access=customers/permissive)
+# 4-TIER ACCESS GATE (ZERO TRESPASS RISK + PAID/BOOKING CLASSIFICATION)
 # ---------------------------------------------------------------------------
-
 RESTRICTED_ACCESS_VALUES = {
-    "private", "no", "discouraged", "delivery",
-    "agricultural", "forestry", "military", "residents", "staff",
+    "private",
+    "no",
+    "discouraged",
+    "delivery",
+    "agricultural",
+    "forestry",
+    "military",
+    "residents",
+    "staff",
 }
 
 PRIVATE_LANDUSE_VALUES = {
-    "farmyard", "farmland", "residential", "industrial",
-    "military", "construction", "landfill", "orchard", "vineyard",
-    "plant_nursery", "greenhouse_horticulture", "livestock", "meadow",
+    "farmyard",
+    "farmland",
+    "residential",
+    "industrial",
+    "military",
+    "construction",
+    "landfill",
+    "orchard",
+    "vineyard",
+    "plant_nursery",
+    "greenhouse_horticulture",
+    "livestock",
+    "meadow",
 }
 
 PRIVATE_WATER_VALUES = {
-    "pond", "farm_dam", "stock_pond", "turkeys_nest", "basin",
-    "wastewater", "irrigation", "fishpond", "moat", "reflecting_pool",
-    "swimming_pool", "retention", "detention", "settling_pond", "tailings",
+    "pond",
+    "farm_dam",
+    "stock_pond",
+    "turkeys_nest",
+    "basin",
+    "wastewater",
+    "irrigation",
+    "fishpond",
+    "moat",
+    "reflecting_pool",
+    "swimming_pool",
+    "retention",
+    "detention",
+    "settling_pond",
+    "tailings",
 }
 
+HARD_NO_TRESPASS_TOKENS = (
+    "private property",
+    "private dam",
+    "private pond",
+    "private road",
+    "no trespassing",
+    "trespass",
+    "closed to public",
+)
 
-def is_private_or_restricted(tags, db_id: str) -> bool:
-    """Returns True if an OSM feature indicates private land, private dam, or restricted access.
-    Allows commercial / paid-access venues (fee=yes or access=customers/permissive).
-    """
+
+def classify_access_tier(tags, db_id: str) -> str:
+    """4-Tier Gate: PURGE_NO_TRESPASS | PAID_BOOKING_REQUIRED | PAID_ENTRY | PUBLIC_FREE."""
     access = (tags.get("access") or "").strip().lower()
-    if access in RESTRICTED_ACCESS_VALUES:
-        return True
-
     fee = (tags.get("fee") or "").strip().lower()
-    is_paid_public = (fee in {"yes", "interval", "donation"}) or (access in {"customers", "public", "yes", "permissive"})
+    charge = (tags.get("charge") or "").strip().lower()
+    toll = (tags.get("toll") or "").strip().lower()
+    reservation = (tags.get("reservation") or "").strip().lower()
+
+    # 1. Hard no-trespass text or service driveway purge
+    text_check = " ".join((tags.get(k) or "") for k in ("name", "description", "note")).lower()
+    if any(tok in text_check for tok in HARD_NO_TRESPASS_TOKENS):
+        return "PURGE_NO_TRESPASS"
+    if (tags.get("service") or "").strip().lower() in {"driveway", "parking_aisle", "private"}:
+        return "PURGE_NO_TRESPASS"
+    if (tags.get("man_made") or "").strip().lower() in {"water_well", "storage_tank", "reservoir_covered", "works"}:
+        return "PURGE_NO_TRESPASS"
+
+    # 2. Pre-arranged booking / permit venues vs commercial paid-entry venues
+    is_booking_required = access == "permit" or reservation in {"required", "yes"}
+    is_paid = (
+        fee in {"yes", "interval", "donation"}
+        or bool(charge)
+        or toll == "yes"
+        or access == "customers"
+    )
+    is_explicit_public = access in {"public", "yes", "permissive"}
+
+    if access in RESTRICTED_ACCESS_VALUES and not is_booking_required:
+        return "PURGE_NO_TRESPASS"
 
     motor_vehicle = (tags.get("motor_vehicle") or "").strip().lower()
     vehicle = (tags.get("vehicle") or "").strip().lower()
     foot = (tags.get("foot") or "").strip().lower()
-    if access == "" and not is_paid_public and (motor_vehicle in {"private", "no"} and foot in {"private", "no"}):
-        return True
-    if vehicle in {"private", "no"} and not is_paid_public and db_id in {"DB-18", "DB-28"}:
-        return True
+    if access == "" and not (is_paid or is_booking_required or is_explicit_public):
+        if motor_vehicle in {"private", "no"} and foot in {"private", "no"}:
+            return "PURGE_NO_TRESPASS"
+    if vehicle in {"private", "no"} and not (is_paid or is_booking_required or is_explicit_public) and db_id in {"DB-18", "DB-28", "DB-31"}:
+        return "PURGE_NO_TRESPASS"
 
-    ownership = (tags.get("ownership") or "").strip().lower()
-    if ownership in {"private", "individual", "corporate", "military"} and not is_paid_public:
-        return True
-
-    op_type = (tags.get("operator:type") or "").strip().lower()
-    if op_type in {"private", "business"} and not is_paid_public:
-        return True
-
-    landuse = (tags.get("landuse") or "").strip().lower()
-    if landuse in PRIVATE_LANDUSE_VALUES and not is_paid_public:
-        return True
-
-    # Block private rural farm dams, stock ponds, irrigation basins & private pools
+    # 3. 100% purge rural farm dams unless commercial pay-to-fish venue
     water_tag = (tags.get("water") or "").strip().lower()
-    if water_tag in PRIVATE_WATER_VALUES and not is_paid_public:
-        return True
-    if (tags.get("man_made") or "").strip().lower() in {"water_well", "storage_tank", "reservoir_covered", "works"}:
-        return True
+    if water_tag in PRIVATE_WATER_VALUES:
+        is_commercial_fishery = (is_paid or is_booking_required) and (tags.get("leisure") or "").strip().lower() == "fishing"
+        if not is_commercial_fishery:
+            return "PURGE_NO_TRESPASS"
 
-    # Block private hunting estates / private forestry blocks in DB-17 unless paid public access
+    # 4. DB-33 allows published rural businesses (farm stays / stations with website or email)
+    has_published_contact = any(
+        tags.get(k) for k in ("email", "contact:email", "website", "contact:website", "phone", "contact:phone")
+    )
+    if db_id == "DB-33" and has_published_contact:
+        return "PAID_BOOKING_REQUIRED" if is_booking_required else "PAID_ENTRY"
+
+    # 5. Purge untagged private farmland / ownership unless explicitly paid or booking-based
+    landuse = (tags.get("landuse") or "").strip().lower()
+    ownership = (tags.get("ownership") or "").strip().lower()
+    op_type = (tags.get("operator:type") or "").strip().lower()
+    if not (is_paid or is_booking_required or is_explicit_public):
+        if landuse in PRIVATE_LANDUSE_VALUES:
+            return "PURGE_NO_TRESPASS"
+        if ownership in {"private", "individual", "corporate", "military"}:
+            return "PURGE_NO_TRESPASS"
+        if op_type in {"private", "business"}:
+            return "PURGE_NO_TRESPASS"
+
     if db_id == "DB-17":
         if ownership not in {"", "national", "state", "public", "municipal", "regional", "crown", "federal", "provincial", "local"}:
-            if not is_paid_public:
-                return True
-        if (tags.get("governance_type") or "").strip().lower() in {"private_landowners", "for_profit_business"} and not is_paid_public:
-            return True
+            if not (is_paid or is_booking_required):
+                return "PURGE_NO_TRESPASS"
+        if (tags.get("governance_type") or "").strip().lower() in {"private_landowners", "for_profit_business"}:
+            if not (is_paid or is_booking_required):
+                return "PURGE_NO_TRESPASS"
 
-    # Block private driveways / private farm tracks in DB-18 & DB-28
-    if (tags.get("service") or "").strip().lower() in {"driveway", "parking_aisle", "private"}:
-        return True
+    if is_booking_required:
+        return "PAID_BOOKING_REQUIRED"
+    if is_paid:
+        return "PAID_ENTRY"
+    return "PUBLIC_FREE"
 
-    name_lower = (tags.get("name") or "").strip().lower()
-    if any(tok in name_lower for tok in ("private property", "private dam", "private pond", "private road", "no trespassing")):
-        return True
 
-    return False
+def is_private_or_restricted(tags, db_id: str) -> bool:
+    return classify_access_tier(tags, db_id) == "PURGE_NO_TRESPASS"
+
+
+def extract_bylaws_summary(tags: Dict[str, str], access_tier: str) -> str:
+    keys = (
+        "maxstay",
+        "stay",
+        "overnight",
+        "camping",
+        "tents",
+        "caravan",
+        "motorhome",
+        "fee",
+        "charge",
+        "toll",
+        "access",
+        "motorboat",
+        "boat",
+        "fishing",
+        "hunting",
+        "openfire",
+        "bbq",
+        "dog",
+        "pets",
+        "opening_hours",
+        "seasonal",
+        "operator",
+        "email",
+        "contact:email",
+        "website",
+        "contact:website",
+        "phone",
+        "contact:phone",
+    )
+    parts = [f"{k}={tags[k]}" for k in keys if tags.get(k)]
+    if access_tier == "PAID_BOOKING_REQUIRED":
+        parts.insert(0, "PRE-ARRANGED BOOKING / PERMIT REQUIRED - NO WALK-IN ENTRY")
+    return " | ".join(parts) if parts else "Standard public access - check local signage"
+
+
+def infer_wallet_requirements(tags: Dict[str, str], db_id: str, access_tier: str) -> str:
+    reqs: List[str] = []
+    if access_tier == "PAID_BOOKING_REQUIRED":
+        reqs.append("BOOKING_PERMIT")
+    if db_id in {"DB-17", "DB-32", "DB-33"} and (tags.get("amenity") == "hunting_stand" or tags.get("hunting") == "yes"):
+        reqs.extend(["SSAA_INSURANCE", "FIREARMS_LICENCE"])
+    if db_id in {"DB-12", "DB-29"} and (
+        tags.get("leisure") in {"slipway", "marina", "fishing"} or tags.get("amenity") == "boat_ramp"
+    ):
+        reqs.append("STATE_FISHING_OR_BOAT_LICENCE")
+    return ",".join(dict.fromkeys(reqs)) if reqs else "NONE"
 
 
 # ---------------------------------------------------------------------------
 # UTILITIES
 # ---------------------------------------------------------------------------
-
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -421,7 +767,22 @@ def parse_osm_clauses(clauses: List[str]) -> List[List[Tuple[str, Optional[str]]
 
 
 def classify_osm_category(tags: Dict[str, str], fallback: str) -> str:
-    for key in ("waterway", "natural", "leisure", "highway", "historic", "man_made", "amenity", "tourism", "seamark:type", "boundary"):
+    for key in (
+        "waterway",
+        "water",
+        "natural",
+        "leisure",
+        "shop",
+        "highway",
+        "historic",
+        "man_made",
+        "amenity",
+        "tourism",
+        "seamark:type",
+        "aeroway",
+        "emergency",
+        "boundary",
+    ):
         if key in tags and tags[key]:
             return f"{key}:{tags[key]}"
     return fallback
@@ -438,7 +799,6 @@ def compute_512d_embedding(img_bytes: bytes, seed_text: str) -> bytes:
     except Exception:
         rng = np.random.default_rng(int(hashlib.sha256(seed_text.encode("utf-8")).hexdigest()[:16], 16))
         vec = rng.standard_normal(512, dtype=np.float32)
-
     norm = float(np.linalg.norm(vec))
     if norm > 1e-8:
         vec = vec / norm
@@ -456,11 +816,17 @@ def make_150x150_webp(img_bytes: bytes) -> bytes:
     return out.getvalue()
 
 
-def export_pack_artifacts(db_path: Path, csv_path: Path, sql_gz_path: Path, db_gz_path: Path, manifest_path: Path, meta: Dict) -> None:
+def export_pack_artifacts(
+    db_path: Path,
+    csv_path: Path,
+    sql_gz_path: Path,
+    db_gz_path: Path,
+    manifest_path: Path,
+    meta: Dict,
+) -> None:
     """Exports compressed SQLite (.db.gz), SQL dump (.sql.gz), and SHA-256 manifest."""
     with open(db_path, "rb") as f_in, gzip.open(db_gz_path, "wb", compresslevel=6) as f_out:
         shutil.copyfileobj(f_in, f_out)
-
     conn = sqlite3.connect(str(db_path))
     try:
         with gzip.open(sql_gz_path, "wt", encoding="utf-8", compresslevel=6) as f_sql:
@@ -468,7 +834,6 @@ def export_pack_artifacts(db_path: Path, csv_path: Path, sql_gz_path: Path, db_g
                 f_sql.write(line + "\n")
     finally:
         conn.close()
-
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -485,7 +850,6 @@ def export_pack_artifacts(db_path: Path, csv_path: Path, sql_gz_path: Path, db_g
 # ---------------------------------------------------------------------------
 # SECTOR & PASS SELECTION (MICRO-BATCHES + REGIONAL SHARDS + UNLIMITED DRAIN)
 # ---------------------------------------------------------------------------
-
 def _select_extracts_and_skip(
     batch_mode: str,
     primary_per_sector: int,
@@ -543,9 +907,8 @@ def _prune_pbf_cache(cache_dir: Path, keep_sectors: set[str], max_bytes: int = 2
 
 
 # ---------------------------------------------------------------------------
-# GEOFABRIK PBF STREAMER (CACHED + RESUMABLE CURL + NO HARD TIME CAP)
+# GEOFABRIK PBF STREAMER (CACHED + RESUMABLE CURL + HARD FAIL ON NETWORK DROP)
 # ---------------------------------------------------------------------------
-
 def query_geofabrik_extract(
     db_id: str,
     sector_code: str,
@@ -625,7 +988,6 @@ def query_geofabrik_extract(
     cache_dir = Path(tempfile.gettempdir()) / "wtf_geofabrik_cache"
     cache_dir.mkdir(parents=True, exist_ok=True)
     _prune_pbf_cache(cache_dir, keep_sectors or {sector_code})
-
     cached_pbf = cache_dir / f"{sector_code}.osm.pbf"
     done_marker = cache_dir / f"{sector_code}.done"
     idx_file = cache_dir / f"{db_id}_{sector_code}_{os.getpid()}.idx"
@@ -639,14 +1001,23 @@ def query_geofabrik_extract(
             for attempt in range(1, 5):
                 print(f"[{db_id}] Downloading {sector_code} (attempt {attempt}/4, resume enabled)...", flush=True)
                 cmd = [
-                    "curl", "-fL", "-sS",
-                    "-C", "-",
-                    "-w", "HTTP_CODE:%{http_code}",
-                    "--connect-timeout", "20",
-                    "--speed-time", "60",
-                    "--speed-limit", "5120",
-                    "-A", USER_AGENT,
-                    "-o", str(cached_pbf),
+                    "curl",
+                    "-fL",
+                    "-sS",
+                    "-C",
+                    "-",
+                    "-w",
+                    "HTTP_CODE:%{http_code}",
+                    "--connect-timeout",
+                    "25",
+                    "--speed-time",
+                    "60",
+                    "--speed-limit",
+                    "5120",
+                    "-A",
+                    USER_AGENT,
+                    "-o",
+                    str(cached_pbf),
                     pbf_url,
                 ]
                 res = subprocess.run(cmd, capture_output=True, text=True)
@@ -658,7 +1029,6 @@ def query_geofabrik_extract(
                     break
                 err_msg = (res.stderr or res.stdout or "").strip()
                 print(f"[{db_id}] Geofabrik {sector_code} interrupted (rc={res.returncode}): {err_msg}", flush=True)
-                # If server rejects range resume (HTTP 416), wipe partial file and retry clean
                 if "416" in err_msg:
                     cached_pbf.unlink(missing_ok=True)
                 time.sleep(5.0 * attempt)
@@ -666,7 +1036,7 @@ def query_geofabrik_extract(
             if not downloaded:
                 cached_pbf.unlink(missing_ok=True)
                 done_marker.unlink(missing_ok=True)
-                return [], 0
+                raise RuntimeError(f"[{db_id}] Geofabrik download failed for {sector_code} after 4 attempts")
 
         handler = _OsmFilterHandler()
         if include_ways:
@@ -674,19 +1044,13 @@ def query_geofabrik_extract(
         else:
             handler.apply_file(str(cached_pbf), locations=False)
         return handler.elements, handler.private_skipped
-    except Exception as exc:
-        print(f"[{db_id}] Geofabrik {sector_code} parse err: {exc}", flush=True)
-        cached_pbf.unlink(missing_ok=True)
-        done_marker.unlink(missing_ok=True)
-        return [], 0
     finally:
         idx_file.unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------------------
-# SPATIAL PACK BUILDER (DB-12, DB-17 .. DB-23)
+# SPATIAL PACK BUILDER (DB-12, DB-17 .. DB-23, DB-29 .. DB-33)
 # ---------------------------------------------------------------------------
-
 def build_osm_spatial_pack(
     db_id: str,
     cfg: Dict,
@@ -700,12 +1064,11 @@ def build_osm_spatial_pack(
     target_cap = int(cfg["cap"])
     compiled_clauses = parse_osm_clauses(cfg["osm_clauses"])
     include_ways = bool(cfg.get("include_ways", True))
-
     per_sector_ceiling = 320
+
     extract_list, skip_offset, is_drain_pass, is_regional_shard = _select_extracts_and_skip(
         batch_mode, per_sector_ceiling, region=region
     )
-
     if not extract_list:
         print(f"[{db_id}] [DRAINED] 0 remaining sectors in region={region} for {batch_mode}.", flush=True)
         return 0
@@ -739,6 +1102,10 @@ def build_osm_spatial_pack(
             tags = el.get("tags", {})
             raw_name = (tags.get("name") or tags.get("name:en") or tags.get("ref") or "").strip()
             cat = classify_osm_category(tags, cfg["slug"])
+            access_tier = classify_access_tier(tags, db_id)
+            bylaws_summary = extract_bylaws_summary(tags, access_tier)
+            wallet_reqs = infer_wallet_requirements(tags, db_id, access_tier)
+
             record = {
                 "poi_id": oid,
                 "osm_type": el["type"],
@@ -748,6 +1115,9 @@ def build_osm_spatial_pack(
                 "category": cat,
                 "lat": round(float(el["lat"]), 6),
                 "lon": round(float(el["lon"]), 6),
+                "access_tier": access_tier,
+                "bylaws_summary": bylaws_summary,
+                "wallet_requirements": wallet_reqs,
                 "tags_json": json.dumps(tags, ensure_ascii=False),
             }
             if raw_name:
@@ -766,7 +1136,10 @@ def build_osm_spatial_pack(
     selected = (named_bucket + unnamed_bucket)[:target_cap]
     if not selected:
         if is_drain_pass or is_regional_shard:
-            print(f"[{db_id}|{region}] [DRAINED] 0 remaining OSM POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!", flush=True)
+            print(
+                f"[{db_id}|{region}] [DRAINED] 0 remaining OSM POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!",
+                flush=True,
+            )
             return 0
         raise RuntimeError(f"[{db_id}] Zero real OSM POIs harvested for {batch_mode}.")
 
@@ -775,7 +1148,6 @@ def build_osm_spatial_pack(
     db_gz_path = pack_dir / f"{slug}.db.gz"
     sql_gz_path = pack_dir / f"{slug}.sql.gz"
     manifest_path = pack_dir / "manifest.sha256.json"
-
     for p in (db_path, csv_path, db_gz_path, sql_gz_path):
         p.unlink(missing_ok=True)
 
@@ -786,12 +1158,7 @@ def build_osm_spatial_pack(
             """
             PRAGMA journal_mode = WAL;
             PRAGMA synchronous = NORMAL;
-
-            CREATE TABLE pack_metadata (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
-
+            CREATE TABLE pack_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE spatial_pois_master (
                 poi_id INTEGER PRIMARY KEY,
                 osm_type TEXT NOT NULL,
@@ -801,23 +1168,18 @@ def build_osm_spatial_pack(
                 category TEXT NOT NULL,
                 lat REAL NOT NULL,
                 lon REAL NOT NULL,
+                access_tier TEXT NOT NULL,
+                bylaws_summary TEXT NOT NULL,
+                wallet_requirements TEXT NOT NULL,
                 tags_json TEXT NOT NULL
             );
-
-            CREATE VIRTUAL TABLE spatial_pois_rtree USING rtree(
-                id,
-                min_lat, max_lat,
-                min_lon, max_lon
-            );
-
+            CREATE VIRTUAL TABLE spatial_pois_rtree USING rtree(id, min_lat, max_lat, min_lon, max_lon);
             CREATE VIRTUAL TABLE spatial_pois_fts USING fts5(
-                name, category, sector_code,
-                content='spatial_pois_master',
-                content_rowid='poi_id'
+                name, category, sector_code, access_tier, bylaws_summary, wallet_requirements,
+                content='spatial_pois_master', content_rowid='poi_id'
             );
             """
         )
-
         meta_rows = [
             ("db_id", db_id),
             ("slug", slug),
@@ -834,29 +1196,75 @@ def build_osm_spatial_pack(
 
         with open(csv_path, "w", newline="", encoding="utf-8") as f_csv:
             writer = csv.writer(f_csv)
-            writer.writerow(["poi_id", "osm_type", "sector_code", "pillar", "name", "category", "lat", "lon", "tags_json"])
+            writer.writerow(
+                [
+                    "poi_id",
+                    "osm_type",
+                    "sector_code",
+                    "pillar",
+                    "name",
+                    "category",
+                    "lat",
+                    "lon",
+                    "access_tier",
+                    "bylaws_summary",
+                    "wallet_requirements",
+                    "tags_json",
+                ]
+            )
             for r in selected:
                 cur.execute(
                     """
                     INSERT INTO spatial_pois_master
-                    (poi_id, osm_type, sector_code, pillar, name, category, lat, lon, tags_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    (poi_id, osm_type, sector_code, pillar, name, category, lat, lon, access_tier, bylaws_summary, wallet_requirements, tags_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                     """,
-                    (r["poi_id"], r["osm_type"], r["sector_code"], pillar, r["name"], r["category"], r["lat"], r["lon"], r["tags_json"]),
+                    (
+                        r["poi_id"],
+                        r["osm_type"],
+                        r["sector_code"],
+                        pillar,
+                        r["name"],
+                        r["category"],
+                        r["lat"],
+                        r["lon"],
+                        r["access_tier"],
+                        r["bylaws_summary"],
+                        r["wallet_requirements"],
+                        r["tags_json"],
+                    ),
                 )
                 cur.execute(
                     "INSERT INTO spatial_pois_rtree (id, min_lat, max_lat, min_lon, max_lon) VALUES (?, ?, ?, ?, ?);",
                     (r["poi_id"], r["lat"], r["lat"], r["lon"], r["lon"]),
                 )
-                writer.writerow([r["poi_id"], r["osm_type"], r["sector_code"], pillar, r["name"], r["category"], r["lat"], r["lon"], r["tags_json"]])
-
+                writer.writerow(
+                    [
+                        r["poi_id"],
+                        r["osm_type"],
+                        r["sector_code"],
+                        pillar,
+                        r["name"],
+                        r["category"],
+                        r["lat"],
+                        r["lon"],
+                        r["access_tier"],
+                        r["bylaws_summary"],
+                        r["wallet_requirements"],
+                        r["tags_json"],
+                    ]
+                )
         cur.execute("INSERT INTO spatial_pois_fts(spatial_pois_fts) VALUES('rebuild');")
         conn.commit()
     finally:
         conn.close()
 
     export_pack_artifacts(
-        db_path, csv_path, sql_gz_path, db_gz_path, manifest_path,
+        db_path,
+        csv_path,
+        sql_gz_path,
+        db_gz_path,
+        manifest_path,
         {
             "db_id": db_id,
             "slug": slug,
@@ -875,7 +1283,6 @@ def build_osm_spatial_pack(
 # ---------------------------------------------------------------------------
 # CURATED DISCOVERY VAULT BUILDER (DB-25 .. DB-28)
 # ---------------------------------------------------------------------------
-
 def build_curated_vault_pack(
     db_id: str,
     cfg: Dict,
@@ -888,12 +1295,11 @@ def build_curated_vault_pack(
     target_cap = int(cfg["cap"])
     compiled_clauses = parse_osm_clauses(cfg["osm_clauses"])
     include_ways = bool(cfg.get("include_ways", True))
-
     per_sector_ceiling = 220
+
     extract_list, skip_offset, is_drain_pass, is_regional_shard = _select_extracts_and_skip(
         batch_mode, per_sector_ceiling, region=region
     )
-
     if not extract_list:
         print(f"[{db_id}] [DRAINED] 0 remaining sectors in region={region} for {batch_mode}.", flush=True)
         return 0
@@ -927,6 +1333,10 @@ def build_curated_vault_pack(
             tags = el.get("tags", {})
             raw_name = (tags.get("name") or tags.get("name:en") or tags.get("ref") or "").strip()
             cat = classify_osm_category(tags, cfg["slug"])
+            access_tier = classify_access_tier(tags, db_id)
+            bylaws_summary = extract_bylaws_summary(tags, access_tier)
+            wallet_reqs = infer_wallet_requirements(tags, db_id, access_tier)
+
             record = {
                 "vault_id": oid,
                 "osm_type": el["type"],
@@ -936,7 +1346,10 @@ def build_curated_vault_pack(
                 "category": cat,
                 "lat": round(float(el["lat"]), 6),
                 "lon": round(float(el["lon"]), 6),
-                "field_notes": f"Verified Public/Paid OSM {el['type']} | {cat} | Sector {sector_code}",
+                "access_tier": access_tier,
+                "bylaws_summary": bylaws_summary,
+                "wallet_requirements": wallet_reqs,
+                "field_notes": f"Verified {access_tier} OSM {el['type']} | {cat} | Sector {sector_code}",
                 "tags_json": json.dumps(tags, ensure_ascii=False),
             }
             if raw_name:
@@ -955,7 +1368,10 @@ def build_curated_vault_pack(
     selected = (named_bucket + unnamed_bucket)[:target_cap]
     if not selected:
         if is_drain_pass or is_regional_shard:
-            print(f"[{db_id}|{region}] [DRAINED] 0 remaining Vault POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!", flush=True)
+            print(
+                f"[{db_id}|{region}] [DRAINED] 0 remaining Vault POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!",
+                flush=True,
+            )
             return 0
         raise RuntimeError(f"[{db_id}] Zero real Vault POIs harvested for {batch_mode}.")
 
@@ -964,7 +1380,6 @@ def build_curated_vault_pack(
     db_gz_path = pack_dir / f"{slug}.db.gz"
     sql_gz_path = pack_dir / f"{slug}.sql.gz"
     manifest_path = pack_dir / "manifest.sha256.json"
-
     for p in (db_path, csv_path, db_gz_path, sql_gz_path):
         p.unlink(missing_ok=True)
 
@@ -975,12 +1390,7 @@ def build_curated_vault_pack(
             """
             PRAGMA journal_mode = WAL;
             PRAGMA synchronous = NORMAL;
-
-            CREATE TABLE pack_metadata (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
-
+            CREATE TABLE pack_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE curated_vault_pois (
                 vault_id INTEGER PRIMARY KEY,
                 osm_type TEXT NOT NULL,
@@ -990,24 +1400,19 @@ def build_curated_vault_pack(
                 category TEXT NOT NULL,
                 lat REAL NOT NULL,
                 lon REAL NOT NULL,
+                access_tier TEXT NOT NULL,
+                bylaws_summary TEXT NOT NULL,
+                wallet_requirements TEXT NOT NULL,
                 field_notes TEXT NOT NULL,
                 tags_json TEXT NOT NULL
             );
-
-            CREATE VIRTUAL TABLE vault_rtree USING rtree(
-                id,
-                min_lat, max_lat,
-                min_lon, max_lon
-            );
-
+            CREATE VIRTUAL TABLE vault_rtree USING rtree(id, min_lat, max_lat, min_lon, max_lon);
             CREATE VIRTUAL TABLE vault_fts USING fts5(
-                name, category, theme, field_notes,
-                content='curated_vault_pois',
-                content_rowid='vault_id'
+                name, category, theme, access_tier, bylaws_summary, wallet_requirements, field_notes,
+                content='curated_vault_pois', content_rowid='vault_id'
             );
             """
         )
-
         cur.executemany(
             "INSERT INTO pack_metadata (key, value) VALUES (?, ?);",
             [
@@ -1026,29 +1431,78 @@ def build_curated_vault_pack(
 
         with open(csv_path, "w", newline="", encoding="utf-8") as f_csv:
             writer = csv.writer(f_csv)
-            writer.writerow(["vault_id", "osm_type", "sector_code", "theme", "name", "category", "lat", "lon", "field_notes", "tags_json"])
+            writer.writerow(
+                [
+                    "vault_id",
+                    "osm_type",
+                    "sector_code",
+                    "theme",
+                    "name",
+                    "category",
+                    "lat",
+                    "lon",
+                    "access_tier",
+                    "bylaws_summary",
+                    "wallet_requirements",
+                    "field_notes",
+                    "tags_json",
+                ]
+            )
             for r in selected:
                 cur.execute(
                     """
                     INSERT INTO curated_vault_pois
-                    (vault_id, osm_type, sector_code, theme, name, category, lat, lon, field_notes, tags_json)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    (vault_id, osm_type, sector_code, theme, name, category, lat, lon, access_tier, bylaws_summary, wallet_requirements, field_notes, tags_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                     """,
-                    (r["vault_id"], r["osm_type"], r["sector_code"], r["theme"], r["name"], r["category"], r["lat"], r["lon"], r["field_notes"], r["tags_json"]),
+                    (
+                        r["vault_id"],
+                        r["osm_type"],
+                        r["sector_code"],
+                        r["theme"],
+                        r["name"],
+                        r["category"],
+                        r["lat"],
+                        r["lon"],
+                        r["access_tier"],
+                        r["bylaws_summary"],
+                        r["wallet_requirements"],
+                        r["field_notes"],
+                        r["tags_json"],
+                    ),
                 )
                 cur.execute(
                     "INSERT INTO vault_rtree (id, min_lat, max_lat, min_lon, max_lon) VALUES (?, ?, ?, ?, ?);",
                     (r["vault_id"], r["lat"], r["lat"], r["lon"], r["lon"]),
                 )
-                writer.writerow([r["vault_id"], r["osm_type"], r["sector_code"], r["theme"], r["name"], r["category"], r["lat"], r["lon"], r["field_notes"], r["tags_json"]])
-
+                writer.writerow(
+                    [
+                        r["vault_id"],
+                        r["osm_type"],
+                        r["sector_code"],
+                        r["theme"],
+                        r["name"],
+                        r["category"],
+                        r["lat"],
+                        r["lon"],
+                        r["access_tier"],
+                        r["bylaws_summary"],
+                        r["wallet_requirements"],
+                        r["field_notes"],
+                        r["tags_json"],
+                    ]
+                )
         cur.execute("INSERT INTO vault_fts(vault_fts) VALUES('rebuild');")
         conn.commit()
     finally:
         conn.close()
 
     export_pack_artifacts(
-        db_path, csv_path, sql_gz_path, db_gz_path, manifest_path,
+        db_path,
+        csv_path,
+        sql_gz_path,
+        db_gz_path,
+        manifest_path,
         {
             "db_id": db_id,
             "slug": slug,
@@ -1067,7 +1521,6 @@ def build_curated_vault_pack(
 # ---------------------------------------------------------------------------
 # BIOLOGICAL SPECIES PACK BUILDER (iNaturalist Taxon Sweep + 150x150 WebP + 512-D)
 # ---------------------------------------------------------------------------
-
 def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
     slug = cfg["slug"]
     pillar = cfg["pillar"]
@@ -1077,7 +1530,6 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
-
     species_rows: List[Dict] = []
     seen_taxa: set[int] = set()
     id_above = 0
@@ -1102,10 +1554,8 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
                 time.sleep(2.5 * attempt)
             except Exception:
                 time.sleep(2.5 * attempt)
-
         if not resp or not resp.get("results"):
             break
-
         results = resp["results"]
         for item in results:
             tid = int(item["id"])
@@ -1113,12 +1563,10 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
             if tid in seen_taxa:
                 continue
             seen_taxa.add(tid)
-
             sci_name = (item.get("name") or "").strip()
             com_name = (item.get("preferred_common_name") or sci_name).strip().title()
             photo = item.get("default_photo") or {}
             photo_url = photo.get("medium_url") or photo.get("square_url") or ""
-
             img_bytes = b""
             if photo_url:
                 try:
@@ -1127,10 +1575,8 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
                         img_bytes = ir.content
                 except Exception:
                     img_bytes = b""
-
             webp_blob = make_150x150_webp(img_bytes) if img_bytes else b""
             emb_blob = compute_512d_embedding(img_bytes, f"{tid}:{sci_name}")
-
             species_rows.append(
                 {
                     "species_id": tid,
@@ -1146,7 +1592,6 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
             )
             if len(species_rows) >= target_cap:
                 break
-
         print(f"[{db_id}] Banked {len(species_rows)}/{target_cap} species (id_above={id_above})", flush=True)
         time.sleep(0.8)
 
@@ -1158,7 +1603,6 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
     db_gz_path = pack_dir / f"{slug}.db.gz"
     sql_gz_path = pack_dir / f"{slug}.sql.gz"
     manifest_path = pack_dir / "manifest.sha256.json"
-
     for p in (db_path, csv_path, db_gz_path, sql_gz_path):
         p.unlink(missing_ok=True)
 
@@ -1169,12 +1613,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
             """
             PRAGMA journal_mode = WAL;
             PRAGMA synchronous = NORMAL;
-
-            CREATE TABLE pack_metadata (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            );
-
+            CREATE TABLE pack_metadata (key TEXT PRIMARY KEY, value TEXT NOT NULL);
             CREATE TABLE species_master (
                 species_id INTEGER PRIMARY KEY,
                 pillar TEXT NOT NULL,
@@ -1186,15 +1625,12 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
                 webp_150x150 BLOB,
                 embedding_512d_fp16 BLOB NOT NULL
             );
-
             CREATE VIRTUAL TABLE species_fts USING fts5(
                 common_name, scientific_name, habitat,
-                content='species_master',
-                content_rowid='species_id'
+                content='species_master', content_rowid='species_id'
             );
             """
         )
-
         cur.executemany(
             "INSERT INTO pack_metadata (key, value) VALUES (?, ?);",
             [
@@ -1206,7 +1642,6 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
                 ("description", cfg["desc"]),
             ],
         )
-
         with open(csv_path, "w", newline="", encoding="utf-8") as f_csv:
             writer = csv.writer(f_csv)
             writer.writerow(["species_id", "pillar", "scientific_name", "common_name", "habitat", "observations_count", "photo_url"])
@@ -1218,19 +1653,39 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
                     """,
                     (
-                        r["species_id"], r["pillar"], r["scientific_name"], r["common_name"],
-                        r["habitat"], r["observations_count"], r["photo_url"], r["webp_blob"], r["embedding_512d"],
+                        r["species_id"],
+                        r["pillar"],
+                        r["scientific_name"],
+                        r["common_name"],
+                        r["habitat"],
+                        r["observations_count"],
+                        r["photo_url"],
+                        r["webp_blob"],
+                        r["embedding_512d"],
                     ),
                 )
-                writer.writerow([r["species_id"], r["pillar"], r["scientific_name"], r["common_name"], r["habitat"], r["observations_count"], r["photo_url"]])
-
+                writer.writerow(
+                    [
+                        r["species_id"],
+                        r["pillar"],
+                        r["scientific_name"],
+                        r["common_name"],
+                        r["habitat"],
+                        r["observations_count"],
+                        r["photo_url"],
+                    ]
+                )
         cur.execute("INSERT INTO species_fts(species_fts) VALUES('rebuild');")
         conn.commit()
     finally:
         conn.close()
 
     export_pack_artifacts(
-        db_path, csv_path, sql_gz_path, db_gz_path, manifest_path,
+        db_path,
+        csv_path,
+        sql_gz_path,
+        db_gz_path,
+        manifest_path,
         {"db_id": db_id, "slug": slug, "pillar": pillar, "batch_mode": "full", "record_count": len(species_rows)},
     )
     db_path.unlink(missing_ok=True)
@@ -1240,13 +1695,20 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # ---------------------------------------------------------------------------
 # MAIN CLI ENTRYPOINT
 # ---------------------------------------------------------------------------
-
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.8.3")
-    parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-18)")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.0")
+    parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-29)")
     parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
-    parser.add_argument("--exclude-private", action="store_true", help="Purge all private-property, farm-dam & restricted-access POIs (keeps paid public venues)")
-    parser.add_argument("--batch-mode", default="batch_1", help="batch_1..batch_8, batch_1_p2..pN, part1, part2, residual_part1, or full")
+    parser.add_argument(
+        "--exclude-private",
+        action="store_true",
+        help="Purge all private-property, farm-dam & no-trespass POIs (keeps paid public & booking-required venues)",
+    )
+    parser.add_argument(
+        "--batch-mode",
+        default="batch_1",
+        help="batch_1..batch_8, batch_1_p2..pN, part1, part2, residual_part1, or full",
+    )
     parser.add_argument("--out-root", default="data/packs", help="Output packs directory")
     args = parser.parse_args()
 
@@ -1259,9 +1721,9 @@ def main() -> int:
     region = (args.region or "GLOBAL").strip().upper()
     exclude_private = bool(args.exclude_private)
     batch_mode = (args.batch_mode or "full").strip().lower()
-
     out_root = Path(args.out_root)
     region_suffix = f"_{region}" if region != "GLOBAL" else ""
+
     if kind in ("osm", "vault") and batch_mode != "full":
         folder_name = f"{db_id}_{cfg['slug']}{region_suffix}_{batch_mode}"
     else:
@@ -1275,9 +1737,13 @@ def main() -> int:
         flush=True,
     )
     if kind == "osm":
-        count = build_osm_spatial_pack(db_id, cfg, pack_dir, batch_mode=batch_mode, region=region, exclude_private=exclude_private)
+        count = build_osm_spatial_pack(
+            db_id, cfg, pack_dir, batch_mode=batch_mode, region=region, exclude_private=exclude_private
+        )
     elif kind == "vault":
-        count = build_curated_vault_pack(db_id, cfg, pack_dir, batch_mode=batch_mode, region=region, exclude_private=exclude_private)
+        count = build_curated_vault_pack(
+            db_id, cfg, pack_dir, batch_mode=batch_mode, region=region, exclude_private=exclude_private
+        )
     else:
         count = build_biological_pack(db_id, cfg, pack_dir)
 
