@@ -268,7 +268,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 3062977584,node,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.27805,-9.010801,"{""amenity"": ""shelter"", ""covered"": ""yes"", ""shelter_type"": ""weather_shelter""}"
 3081594321,node,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.234089,-7.260964,"{""amenity"": ""shelter""}"
 3241822068,node,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,52.260109,-7.11206,"{""amenity"": ""shelter"", ""bench"": ""no"", ""bin"": ""no"", ""wheelchair"": ""yes""}"
-3318522860,node,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.215379,-7.39908,"{""amenity"": ""shelter""}"
+3318522860,node,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,54.215384,-7.399077,"{""amenity"": ""shelter""}"
 3583489905,node,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.372609,-6.20527,"{""amenity"": ""shelter""}"
 3583489916,node,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.372955,-6.204651,"{""amenity"": ""shelter""}"
 3586386069,node,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.320304,-6.210966,"{""amenity"": ""shelter"", ""shelter_type"": ""public_transport""}"
