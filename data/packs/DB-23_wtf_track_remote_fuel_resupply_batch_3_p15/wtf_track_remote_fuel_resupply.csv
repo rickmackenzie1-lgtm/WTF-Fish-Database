@@ -1,4 +1,5 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11147946174,way,SEC-13,TRACK,Circle K,amenity:fuel,53.519668,-7.288688,"{""amenity"": ""fuel"", ""brand"": ""Circle K"", ""brand:wikidata"": ""Q3268010"", ""fuel:HGV_diesel"": ""yes"", ""fuel:diesel"": ""yes"", ""fuel:octane_95"": ""yes"", ""name"": ""Circle K"", ""operator"": ""Circle K"", ""source"": ""survey""}"
 11151440071,way,SEC-13,TRACK,Circle K,amenity:fuel,51.821805,-8.85638,"{""amenity"": ""fuel"", ""brand"": ""Circle K"", ""brand:wikidata"": ""Q3268010"", ""building"": ""roof"", ""name"": ""Circle K"", ""wheelchair"": ""yes""}"
 11152238341,way,SEC-13,TRACK,Circle K,amenity:fuel,52.179126,-9.406304,"{""amenity"": ""fuel"", ""brand"": ""Circle K"", ""brand:wikidata"": ""Q3268010"", ""building"": ""roof"", ""name"": ""Circle K""}"
 11153734125,way,SEC-13,TRACK,Circle K,amenity:fuel,51.65305,-9.882183,"{""amenity"": ""fuel"", ""brand"": ""Circle K"", ""brand:wikidata"": ""Q3268010"", ""building"": ""roof"", ""check_date"": ""2025-07-24"", ""name"": ""Circle K""}"
