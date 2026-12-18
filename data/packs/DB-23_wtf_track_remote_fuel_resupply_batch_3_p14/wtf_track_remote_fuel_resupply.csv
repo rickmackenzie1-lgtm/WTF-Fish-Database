@@ -1,4 +1,5 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+10545004355,way,SEC-13,TRACK,Maxol,amenity:fuel,54.457562,-6.356716,"{""addr:city"": ""Lurgan"", ""addr:postcode"": ""BT66 8RL"", ""addr:street"": ""Gilpinstown Road"", ""amenity"": ""fuel"", ""brand"": ""Maxol"", ""brand:wikidata"": ""Q3302837"", ""name"": ""Maxol""}"
 10549199616,way,SEC-13,TRACK,Inver,amenity:fuel,52.139829,-10.291564,"{""amenity"": ""fuel"", ""brand"": ""Inver"", ""brand:wikidata"": ""Q112579016"", ""fuel:diesel"": ""yes"", ""fuel:e10"": ""yes"", ""name"": ""Inver""}"
 10549404137,way,SEC-13,TRACK,Asda,amenity:fuel,55.12695,-6.651708,"{""amenity"": ""fuel"", ""brand"": ""Asda"", ""brand:wikidata"": ""Q297410"", ""compressed_air"": ""yes"", ""contact:website"": ""https://storelocator.asda.com/northern-ireland/coleraine/1-ring-rd"", ""name"": ""Asda"", ""operator"": ""Asda Stores Ltd""}"
 10550827728,way,SEC-13,TRACK,Circle K,amenity:fuel,51.771756,-8.495519,"{""addr:city"": ""Riverstick"", ""amenity"": ""fuel"", ""brand"": ""Circle K"", ""brand:wikidata"": ""Q3268010"", ""brand:wikipedia"": ""en:Circle K"", ""building"": ""retail"", ""layer"": ""1"", ""name"": ""Circle K"", ""operator"": ""Circle K""}"
@@ -263,7 +264,6 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11142051130,way,SEC-13,TRACK,O'Reilly's Filling Station,amenity:fuel,51.893006,-8.511358,"{""amenity"": ""fuel"", ""brand"": ""Texaco"", ""brand:wikidata"": ""Q775060"", ""building"": ""industrial"", ""name"": ""O'Reilly's Filling Station""}"
 11145600756,way,SEC-13,TRACK,Nicholl Oils,amenity:fuel,54.35902,-7.631764,"{""amenity"": ""fuel"", ""name"": ""Nicholl Oils""}"
 11147946172,way,SEC-13,TRACK,Circle K,amenity:fuel,53.520519,-7.289174,"{""amenity"": ""fuel"", ""brand"": ""Circle K"", ""brand:wikidata"": ""Q3268010"", ""fuel:HGV_diesel"": ""yes"", ""fuel:diesel"": ""yes"", ""fuel:octane_95"": ""yes"", ""name"": ""Circle K"", ""operator"": ""Circle K"", ""source"": ""survey""}"
-11147946174,way,SEC-13,TRACK,Circle K,amenity:fuel,53.519668,-7.288688,"{""amenity"": ""fuel"", ""brand"": ""Circle K"", ""brand:wikidata"": ""Q3268010"", ""fuel:HGV_diesel"": ""yes"", ""fuel:diesel"": ""yes"", ""fuel:octane_95"": ""yes"", ""name"": ""Circle K"", ""operator"": ""Circle K"", ""source"": ""survey""}"
 10582841256,way,SEC-13,TRACK,Fuel (SEC-13),amenity:fuel,51.747511,-8.829759,"{""amenity"": ""fuel""}"
 10584903412,way,SEC-13,TRACK,Fuel (SEC-13),amenity:fuel,52.506245,-6.569673,"{""addr:city"": ""Enniscorthy"", ""addr:street"": ""Island Road"", ""amenity"": ""fuel""}"
 10607797880,way,SEC-13,TRACK,Ranger Station (SEC-13),amenity:ranger_station,54.260914,-7.727313,"{""amenity"": ""ranger_station"", ""building"": ""yes""}"
