@@ -1,6 +1,6 @@
 {
   "schema_version": "3.8.3",
-  "generated_at_utc": "2026-12-16T10:31:32.205988+00:00",
+  "generated_at_utc": "2026-12-18T05:42:36.361502+00:00",
   "db_id": "DB-22",
   "slug": "wtf_track_remote_campsites_huts",
   "pillar": "TRACK",
@@ -11,11 +11,11 @@
   "record_count": 640,
   "files": {
     "wtf_track_remote_campsites_huts.db.gz": {
-      "sha256": "4d6a6384fde8c98a2d4f4a76085ac69a6157286fa49f571edd82d5b3ed9507d5",
+      "sha256": "6b9644e1b8d90eba6cfe71042c9ecf2a8e5e020819be4ad18dab2dd08d020643",
       "bytes": 65808
     },
     "wtf_track_remote_campsites_huts.sql.gz": {
-      "sha256": "31fc43d429af5ab3eed3aa774d56a54ea1fda59b36fdde2cba3a5c1caceed49a",
+      "sha256": "03260d2508ac921c2e341d66b5304fc98b3ebd5f36023e72e4c868c90df376c8",
       "bytes": 87871
     },
     "wtf_track_remote_campsites_huts.csv": {
