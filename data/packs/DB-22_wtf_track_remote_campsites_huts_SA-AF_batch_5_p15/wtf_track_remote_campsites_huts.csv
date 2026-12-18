@@ -1,4 +1,5 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11482817567,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.050959,31.334045,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11482817568,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.051,31.33404,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11482817569,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.051039,31.334036,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11482817570,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.051082,31.334031,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11485360137,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,31.290121,30.022188,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11485360138,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,31.29015,30.022187,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11485360139,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,31.290202,30.0222,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
-11485360140,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,31.290219,30.022233,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
