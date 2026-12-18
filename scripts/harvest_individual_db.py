@@ -13,6 +13,7 @@ v3.9.0 Upgrades:
 - Upgraded to 4-Tier Access Gate: PURGE_NO_TRESPASS | PAID_BOOKING_REQUIRED | PAID_ENTRY | PUBLIC_FREE
 - Added structured bylaws_summary & wallet_requirements columns to SQLite, FTS5 & CSV
 - Fixed curl (7) silent false-drain bug by raising RuntimeError on download failure
+- Fixed sparse GLOBAL batch_1..batch_8 slices returning [DRAINED] cleanly instead of crashing
 """
 
 from __future__ import annotations
@@ -1135,7 +1136,7 @@ def build_osm_spatial_pack(
 
     selected = (named_bucket + unnamed_bucket)[:target_cap]
     if not selected:
-        if is_drain_pass or is_regional_shard:
+        if is_drain_pass or is_regional_shard or batch_mode.startswith("batch_"):
             print(
                 f"[{db_id}|{region}] [DRAINED] 0 remaining OSM POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!",
                 flush=True,
@@ -1367,7 +1368,7 @@ def build_curated_vault_pack(
 
     selected = (named_bucket + unnamed_bucket)[:target_cap]
     if not selected:
-        if is_drain_pass or is_regional_shard:
+        if is_drain_pass or is_regional_shard or batch_mode.startswith("batch_"):
             print(
                 f"[{db_id}|{region}] [DRAINED] 0 remaining Vault POIs for {batch_mode} (skip={skip_offset}). Slice 100% drained!",
                 flush=True,
