@@ -1,4 +1,5 @@
 vault_id,osm_type,sector_code,theme,name,category,lat,lon,field_notes,tags_json
+11662106558,node,SEC-01,SECLUDED LOOKOUTS & DARK-SKY VAULT,Carbon Mountain,natural:peak,60.47113,-143.824041,Verified Public/Paid OSM node | natural:peak | Sector SEC-01,"{""ele"": ""1243"", ""gnis:feature_id"": ""1399945"", ""name"": ""Carbon Mountain"", ""natural"": ""peak""}"
 11662106559,node,SEC-01,SECLUDED LOOKOUTS & DARK-SKY VAULT,Parka Peak,natural:peak,61.747748,-143.173094,Verified Public/Paid OSM node | natural:peak | Sector SEC-01,"{""ele"": ""3993"", ""gnis:feature_id"": ""1407774"", ""name"": ""Parka Peak"", ""natural"": ""peak""}"
 11662106560,node,SEC-01,SECLUDED LOOKOUTS & DARK-SKY VAULT,Gandil Mountain,natural:peak,60.272145,-144.029056,Verified Public/Paid OSM node | natural:peak | Sector SEC-01,"{""ele"": ""290"", ""gnis:feature_id"": ""1422095"", ""name"": ""Gandil Mountain"", ""natural"": ""peak""}"
 11662106561,node,SEC-01,SECLUDED LOOKOUTS & DARK-SKY VAULT,Mount Gage,natural:peak,60.858338,-141.833864,Verified Public/Paid OSM node | natural:peak | Sector SEC-01,"{""ele"": ""2531"", ""gnis:feature_id"": ""1894460"", ""name"": ""Mount Gage"", ""natural"": ""peak""}"
@@ -218,4 +219,3 @@ vault_id,osm_type,sector_code,theme,name,category,lat,lon,field_notes,tags_json
 12564863723,node,SEC-01,SECLUDED LOOKOUTS & DARK-SKY VAULT,Peak (SEC-01),natural:peak,64.944487,-165.430842,Verified Public/Paid OSM node | natural:peak | Sector SEC-01,"{""ele"": ""863"", ""natural"": ""peak""}"
 12564863724,node,SEC-01,SECLUDED LOOKOUTS & DARK-SKY VAULT,Peak (SEC-01),natural:peak,64.920641,-165.502145,Verified Public/Paid OSM node | natural:peak | Sector SEC-01,"{""ele"": ""784"", ""natural"": ""peak""}"
 12564863725,node,SEC-01,SECLUDED LOOKOUTS & DARK-SKY VAULT,Peak (SEC-01),natural:peak,64.933035,-165.499377,Verified Public/Paid OSM node | natural:peak | Sector SEC-01,"{""ele"": ""760"", ""natural"": ""peak""}"
-12646809860,node,SEC-01,SECLUDED LOOKOUTS & DARK-SKY VAULT,Peak (SEC-01),natural:peak,54.087356,-165.760663,Verified Public/Paid OSM node | natural:peak | Sector SEC-01,"{""natural"": ""peak""}"
