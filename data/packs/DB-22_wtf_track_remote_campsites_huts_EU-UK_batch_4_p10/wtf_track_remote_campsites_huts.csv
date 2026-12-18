@@ -1,4 +1,6 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
+11492798172,way,SEC-16,TRACK,Veskisalu,amenity:shelter,57.817324,27.068028,"{""amenity"": ""shelter"", ""name"": ""Veskisalu"", ""shelter_type"": ""public_transport""}"
+11493005777,way,SEC-16,TRACK,Mõisa,amenity:shelter,58.305383,22.458179,"{""amenity"": ""shelter"", ""building"": ""yes"", ""name"": ""Mõisa"", ""shelter_type"": ""public_transport""}"
 11493167005,way,SEC-16,TRACK,Vapramäe,amenity:shelter,58.253063,26.460812,"{""amenity"": ""shelter"", ""building"": ""yes"", ""name"": ""Vapramäe"", ""shelter_type"": ""public_transport""}"
 11493175190,way,SEC-16,TRACK,Kirikuküla,amenity:shelter,58.071637,26.440062,"{""amenity"": ""shelter"", ""building"": ""yes"", ""name"": ""Kirikuküla"", ""shelter_type"": ""public_transport""}"
 11493209598,way,SEC-16,TRACK,Paali,amenity:shelter,57.937821,26.728039,"{""amenity"": ""shelter"", ""building"": ""yes"", ""name"": ""Paali"", ""shelter_type"": ""public_transport""}"
@@ -189,8 +191,6 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11560097913,way,SEC-16,TRACK,Vesiniidu,amenity:shelter,59.490744,24.916015,"{""amenity"": ""shelter"", ""name"": ""Vesiniidu"", ""shelter_type"": ""public_transport""}"
 11560100259,way,SEC-16,TRACK,Landi,amenity:shelter,59.448793,24.590848,"{""amenity"": ""shelter"", ""name"": ""Landi"", ""shelter_type"": ""public_transport""}"
 11563560272,way,SEC-16,TRACK,Vanaküla,amenity:shelter,59.356983,27.24065,"{""amenity"": ""shelter"", ""name"": ""Vanaküla"", ""shelter_type"": ""public_transport""}"
-11563560273,way,SEC-16,TRACK,Vanaküla,amenity:shelter,59.357068,27.241116,"{""amenity"": ""shelter"", ""building"": ""yes"", ""name"": ""Vanaküla"", ""shelter_type"": ""public_transport""}"
-11563593519,way,SEC-16,TRACK,Käru tee,amenity:shelter,58.821643,25.142617,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""bin"": ""yes"", ""name"": ""Käru tee"", ""shelter_type"": ""public_transport""}"
 11494700860,way,SEC-16,TRACK,Shelter (SEC-16),amenity:shelter,59.438244,24.502519,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""shelter_type"": ""public_transport""}"
 11494700861,way,SEC-16,TRACK,Shelter (SEC-16),amenity:shelter,59.438032,24.502765,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""shelter_type"": ""public_transport""}"
 11494700862,way,SEC-16,TRACK,Shelter (SEC-16),amenity:shelter,59.438036,24.502665,"{""amenity"": ""shelter"", ""bench"": ""yes"", ""shelter_type"": ""public_transport""}"
