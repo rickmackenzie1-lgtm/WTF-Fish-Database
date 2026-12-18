@@ -1,6 +1,7 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11239095159,way,SEC-20,TRACK,Sun shade,amenity:shelter,25.245305,34.794638,"{""amenity"": ""shelter"", ""building"": ""roof"", ""name"": ""Sun shade"", ""shelter_type"": ""sun_shelter""}"
 11353043656,way,SEC-20,TRACK,Blue waves water sports,amenity:shelter,26.99551,33.899166,"{""amenity"": ""shelter"", ""building"": ""roof"", ""material"": ""cloth"", ""name"": ""Blue waves water sports"", ""shelter_type"": ""sun_shelter""}"
+11236293879,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.119094,31.610668,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11236604417,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.008782,31.253629,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11236604422,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.008861,31.253221,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11236604423,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.008909,31.25344,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11474153218,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.068971,31.222911,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11474153219,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.068844,31.222887,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
 11474153222,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.067491,31.223148,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
-11474153224,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,30.06842,31.222908,"{""amenity"": ""shelter"", ""shelter_type"": ""sun_shelter""}"
