@@ -4,6 +4,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11323872083,way,SEC-13,TRACK,Clogga Caravan Park,tourism:caravan_site,52.758652,-6.143248,"{""name"": ""Clogga Caravan Park"", ""tourism"": ""caravan_site""}"
 11323872100,way,SEC-13,TRACK,Gleeson's Holiday Park,tourism:caravan_site,52.765617,-6.148114,"{""name"": ""Gleeson's Holiday Park"", ""tourism"": ""caravan_site""}"
 11336526903,way,SEC-13,TRACK,Loughcrew Megalithic Centre Camping & Motorhome Stop,tourism:caravan_site,53.745459,-7.122949,"{""email"": ""info@loughcrewmegalithiccentre"", ""name"": ""Loughcrew Megalithic Centre Camping & Motorhome Stop"", ""phone"": ""+353867361948"", ""source"": ""bing"", ""tourism"": ""caravan_site"", ""website"": ""https://www.loughcrewmegalithiccentre.com/""}"
+11295640341,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.35393,-6.263397,"{""amenity"": ""shelter"", ""building"": ""yes""}"
 11296022297,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.326582,-6.449863,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""weather_shelter""}"
 11296755772,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.318649,-6.442959,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""weather_shelter""}"
 11296755780,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.318154,-6.440381,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""weather_shelter""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11355089794,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.326714,-6.343472,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
 11355089795,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.32664,-6.343394,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
 11355090824,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.329345,-6.333868,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
-11355090825,way,SEC-13,TRACK,Shelter (SEC-13),amenity:shelter,53.329282,-6.333789,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""public_transport""}"
