@@ -113,7 +113,6 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 11456748405,way,SEC-17,TRACK,Charging Station (SEC-17),amenity:charging_station,42.385064,18.660825,"{""amenity"": ""charging_station""}"
 11456852153,way,SEC-17,TRACK,Charging Station (SEC-17),amenity:charging_station,42.435376,18.694052,"{""amenity"": ""charging_station""}"
 11559254260,way,SEC-17,TRACK,Fuel (SEC-17),amenity:fuel,42.767114,18.950117,"{""amenity"": ""fuel"", ""building"": ""yes""}"
-11822125770,node,SEC-18,TRACK,Drinking Water (SEC-18),amenity:drinking_water,41.721993,44.705666,"{""access"": ""yes"", ""amenity"": ""drinking_water"", ""fee"": ""no"", ""fountain"": ""bubbler""}"
 11832520515,node,SEC-18,TRACK,Drinking Water (SEC-18),amenity:drinking_water,41.749612,45.320667,"{""amenity"": ""drinking_water""}"
 11832975550,node,SEC-18,TRACK,Drinking Water (SEC-18),amenity:drinking_water,41.712406,44.796886,"{""amenity"": ""drinking_water""}"
 11834634069,node,SEC-18,TRACK,Drinking Water (SEC-18),amenity:drinking_water,42.229729,43.194259,"{""amenity"": ""drinking_water""}"
@@ -340,3 +339,4 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 12462568550,node,SEC-18,TRACK,Drinking Water (SEC-18),amenity:drinking_water,41.522446,41.741233,"{""amenity"": ""drinking_water""}"
 12471087446,node,SEC-18,TRACK,Fuel (SEC-18),amenity:fuel,42.433105,41.80225,"{""amenity"": ""fuel"", ""check_date"": ""2025-01-03""}"
 12473919785,node,SEC-18,TRACK,Fuel (SEC-18),amenity:fuel,42.089958,42.506506,"{""amenity"": ""fuel"", ""check_date"": ""2023-03-01"", ""fuel:diesel"": ""yes"", ""fuel:octane_92"": ""yes""}"
+12475246701,node,SEC-18,TRACK,Drinking Water (SEC-18),amenity:drinking_water,41.645865,44.897459,"{""amenity"": ""drinking_water"", ""fountain"": ""bubbler""}"
