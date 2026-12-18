@@ -1181,7 +1181,7 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 2389885837,node,SEC-14,TRACK,Drinking Water (SEC-14),amenity:drinking_water,46.072623,14.534189,"{""amenity"": ""drinking_water""}"
 2400914932,node,SEC-14,TRACK,Water Tap (SEC-14),man_made:water_tap,46.179729,13.755538,"{""amenity"": ""drinking_water"", ""check_date"": ""2021-12-28"", ""man_made"": ""water_tap""}"
 2420059280,node,SEC-14,TRACK,Drinking Water (SEC-14),amenity:drinking_water,46.588437,15.26596,"{""amenity"": ""drinking_water"", ""indoor"": ""no""}"
-2424722150,node,SEC-14,TRACK,Drinking Water (SEC-14),amenity:drinking_water,46.314319,13.851198,"{""amenity"": ""drinking_water""}"
+2424722150,node,SEC-14,TRACK,Drinking Water (SEC-14),amenity:drinking_water,46.314319,13.851198,"{""amenity"": ""drinking_water"", ""wikimedia_commons"": ""File:Izvir na Planini Blato.jpg""}"
 2442953887,node,SEC-14,TRACK,Water Tap (SEC-14),man_made:water_tap,46.392162,15.572598,"{""amenity"": ""drinking_water"", ""check_date"": ""2023-12-29"", ""indoor"": ""no"", ""man_made"": ""water_tap"", ""wheelchair"": ""yes""}"
 2501728939,node,SEC-14,TRACK,Water Tap (SEC-14),man_made:water_tap,45.707154,13.868434,"{""amenity"": ""drinking_water"", ""bottle"": ""yes"", ""fee"": ""no"", ""man_made"": ""water_tap"", ""opening_hours"": ""24/7"", ""panoramax"": ""99f94b64-f7db-4724-a016-02ca41455244"", ""seasonal"": ""no""}"
 2503773073,node,SEC-14,TRACK,Fuel (SEC-14),amenity:fuel,46.208375,15.769667,"{""addr:city"": ""Lupinjak"", ""addr:housenumber"": ""82"", ""addr:postcode"": ""49231"", ""amenity"": ""fuel"", ""name:pl"": ""Stacja paliw""}"
