@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.0
+WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.1
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
 across all 33 Water, Track, Field, HSE, Biological, Curated Vault, and Outreach packs.
 
-v3.9.0 Upgrades:
+v3.9.1 Upgrades:
+- Raised per_sector_ceiling to 5000 (spatial) and 4000 (vault) so each PBF is parsed ONCE instead of 15+ passes
 - Added DB-29 (Reservoirs, Dams, Weirs, Lakes, Named Rivers, Jetties, Wrecks & Beaches)
 - Added DB-30 (Dedicated Tackle & Bait + Dedicated Marine/Boat/Chandlery/Dive + Marine Fuel)
 - Added DB-31 (4WD-Only Tracks, Touring Rest Areas & Bylaws, Dump Points, Picnic/BBQ & Resupply)
@@ -45,8 +46,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.9.0"
-USER_AGENT = "WTF-Planetary-Harvester/3.9.0 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.9.1"
+USER_AGENT = "WTF-Planetary-Harvester/3.9.1 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -1065,7 +1066,7 @@ def build_osm_spatial_pack(
     target_cap = int(cfg["cap"])
     compiled_clauses = parse_osm_clauses(cfg["osm_clauses"])
     include_ways = bool(cfg.get("include_ways", True))
-    per_sector_ceiling = 320
+    per_sector_ceiling = 5000
 
     extract_list, skip_offset, is_drain_pass, is_regional_shard = _select_extracts_and_skip(
         batch_mode, per_sector_ceiling, region=region
@@ -1296,7 +1297,7 @@ def build_curated_vault_pack(
     target_cap = int(cfg["cap"])
     compiled_clauses = parse_osm_clauses(cfg["osm_clauses"])
     include_ways = bool(cfg.get("include_ways", True))
-    per_sector_ceiling = 220
+    per_sector_ceiling = 4000
 
     extract_list, skip_offset, is_drain_pass, is_regional_shard = _select_extracts_and_skip(
         batch_mode, per_sector_ceiling, region=region
@@ -1697,7 +1698,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # MAIN CLI ENTRYPOINT
 # ---------------------------------------------------------------------------
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.0")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.1")
     parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-29)")
     parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
     parser.add_argument(
