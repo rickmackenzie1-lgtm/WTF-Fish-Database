@@ -1,8 +1,9 @@
 poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
-14458267911,node,SEC-20,TRACK,New Moon Island Camp,tourism:camp_site,29.12299,34.683692,"{""name"": ""New Moon Island Camp"", ""name:en"": ""New Moon Island Camp"", ""name:he"": ""ניו מון איילנד קאמפ"", ""tourism"": ""camp_site""}"
-14464410901,node,SEC-20,TRACK,Ayash Camp,tourism:camp_site,29.126607,34.685353,"{""image"": ""https://images.mapeak.com/4540796d2c6258c38eb4cec016bbe609.jpg"", ""name"": ""Ayash Camp"", ""name:en"": ""Ayash Camp"", ""tourism"": ""camp_site""}"
+14458267911,node,SEC-20,TRACK,New Moon Island Camp,tourism:camp_site,29.122095,34.682748,"{""name"": ""New Moon Island Camp"", ""name:en"": ""New Moon Island Camp"", ""name:he"": ""ניו מון איילנד קאמפ"", ""tourism"": ""camp_site""}"
+14464410901,node,SEC-20,TRACK,Ayash Camp (Ras Sinai),tourism:camp_site,29.12572,34.68576,"{""image"": ""https://images.mapeak.com/4540796d2c6258c38eb4cec016bbe609.jpg"", ""name"": ""Ayash Camp (Ras Sinai)"", ""name:en"": ""Ayash Camp (Ras Sinai)"", ""tourism"": ""camp_site""}"
 14465841702,node,SEC-20,TRACK,Moon Island,tourism:camp_site,29.123379,34.684765,"{""name"": ""Moon Island"", ""name:en"": ""Moon Island"", ""tourism"": ""camp_site""}"
 14468789101,node,SEC-20,TRACK,Qsour elArab - Camp,tourism:camp_site,29.096615,30.200411,"{""name"": ""Qsour elArab - Camp"", ""tourism"": ""camp_site""}"
+14495184491,node,SEC-20,TRACK,Castel Beach,tourism:camp_site,29.126507,34.684681,"{""image"": ""https://images.mapeak.com/4540796d2c6258c38eb4cec016bbe609.jpg"", ""name"": ""Castel Beach"", ""name:en"": ""Castel Beach"", ""tourism"": ""camp_site""}"
 10046770862,way,SEC-20,TRACK,موقف هيئة النقل العام بسيدي بشر,tourism:caravan_site,31.257939,29.992405,"{""name"": ""موقف هيئة النقل العام بسيدي بشر"", ""name:ar"": ""جراج هيئة النقل العام بسيدى بشر"", ""operator"": ""هيئة النقل العام"", ""tourism"": ""caravan_site""}"
 10099878279,way,SEC-20,TRACK,Crazy Horse,tourism:camp_site,29.192284,34.729549,"{""name"": ""Crazy Horse"", ""tourism"": ""camp_site""}"
 10099878288,way,SEC-20,TRACK,Basata Camp,tourism:camp_site,29.207688,34.736388,"{""name"": ""Basata Camp"", ""tourism"": ""camp_site""}"
@@ -318,4 +319,3 @@ poi_id,osm_type,sector_code,pillar,name,category,lat,lon,tags_json
 10766091990,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,26.987228,33.895684,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""sun_shelter""}"
 10766091991,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,26.987268,33.896076,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""sun_shelter""}"
 10766091992,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,26.987175,33.89604,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""sun_shelter""}"
-10766091993,way,SEC-20,TRACK,Shelter (SEC-20),amenity:shelter,26.987105,33.89597,"{""amenity"": ""shelter"", ""building"": ""yes"", ""shelter_type"": ""sun_shelter""}"
