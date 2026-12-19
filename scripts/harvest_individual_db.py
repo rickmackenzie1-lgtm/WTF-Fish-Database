@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.3
+WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.4
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
 across all 33 Water, Track, Field, HSE, Biological, Curated Vault, and Outreach packs.
 
-v3.9.3 Production Hardening:
-- Fixed multi-sector batch truncation bug: reads ALL sectors in each batch equally (no early break, no [:target_cap] drop)
-  so 0 Australian, New Zealand, or multi-sector POIs are ever skipped or lost across passes.
-- Atomic .part PBF downloads: only resumes curl -C - on partial transfer codes (18, 28, 56), wiping corrupt partials
-  and verifying PBF size before atomic rename so pyosmium never hits a corrupt PBF header.
-- Differentiated Biological Species Packs (DB-01..DB-11, DB-13..DB-16, DB-24) using distinct iNaturalist taxon/offset
-  filters so packs never pull duplicate species clones.
-- Forced IPv4 (-4) + 6-attempt backoff (15s..90s) for Geofabrik resilience.
+v3.9.4 Upgrades (ILH / Rural Hunting & Landowner Outreach Model Parity + Production Hardening):
+- Expanded DB-33 (Global Rural Business & Hunting Property Outreach) to capture hunting lodges,
+  shooting/hunting clubs, guide/outfitter offices, farm stays, stations/ranches, and commercial
+  campsites/fisheries across ALL published OSM contact tags (email, contact:email, website,
+  contact:website, url, phone, contact:phone, mobile) — strictly purging zero-contact private land.
+- Upgraded ILH-style Digital Compliance Wallet Gate (infer_wallet_requirements & extract_bylaws_summary):
+  * Private booking/outreach stations & hunting lodges (DB-33):
+    BOOKING_PERMIT,PUBLIC_LIABILITY_INSURANCE_20M_SSAA,FIREARMS_LICENCE_IF_HUNTING,SIGNED_BIOSECURITY_GATE_WAIVER
+  * Public State Forests & Reserves (DB-17 / boundary=forest / landuse=forest):
+    STATE_HUNTING_PERMIT_OR_R_LICENCE,PUBLIC_LIABILITY_INSURANCE_20M_SSAA,FIREARMS_LICENCE
+  * Shooting Ranges, Clubs & Firearms Stores (DB-32):
+    FIREARMS_LICENCE,SSAA_OR_RANGE_INSURANCE
+- Added 0%-Commission Landowner Outreach & ILH anti-trespass / gate / biosecurity rules to bylaws_summary.
+- Retains v3.9.3 multi-sector zero-data-loss loop, atomic .part IPv4 curl downloads, and unique bio offsets.
 """
 
 from __future__ import annotations
@@ -43,8 +49,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.9.3"
-USER_AGENT = "WTF-Planetary-Harvester/3.9.3 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.9.4"
+USER_AGENT = "WTF-Planetary-Harvester/3.9.4 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -97,6 +103,18 @@ REGION_URL_FILTERS: Dict[str, Tuple[str, ...]] = {
     "SA-AF": ("/south-america/", "/africa/"),
     "EU-UK": ("/europe/",),
 }
+
+PUBLISHED_CONTACT_KEYS = (
+    "email",
+    "contact:email",
+    "website",
+    "contact:website",
+    "url",
+    "phone",
+    "contact:phone",
+    "mobile",
+    "contact:mobile",
+)
 
 # Complete 33-Pack Registry (Water • Track • Field • HSE • Biological • Vaults • Outreach)
 PACK_REGISTRY: Dict[str, Dict] = {
@@ -231,7 +249,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "search_q": "",
         "cap": 3500,
         "habitat": "Forest / Alpine & Savanna",
-        "desc": "Global Deer, Elk, Moose, Wild Boar, Antelope & Large Game Mammals",
+        "desc": "Global Deer, Elk, Moose, Wild Boar, Feral Pigs, Goats, Foxes & Large Game Mammals",
     },
     "DB-14": {
         "slug": "wtf_field_waterfowl_upland_birds",
@@ -306,9 +324,10 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["leisure"="nature_reserve"]',
             '["boundary"="protected_area"]',
             '["landuse"="forest"]',
+            '["boundary"="forest"]',
         ],
         "include_ways": True,
-        "desc": "Global Public Lands, State Forests, National Parks & Wildlife Reserves (Private Lands Purged)",
+        "desc": "Global Public Hunting Lands, State Forests, National Parks & Wildlife Reserves (Private Lands Purged)",
     },
     "DB-18": {
         "slug": "wtf_track_global_4x4_trails",
@@ -445,7 +464,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "include_ways": True,
         "desc": "Curated Technical 4x4 Overland Routes, River Crossings & High-Country Passes Vault (Public & Paid Access Only)",
     },
-    # EXPANSION PACKS (DB-29 .. DB-33 — Reservoirs, Resupply, 4WD/Bylaws, Wetlands/HSE & Global Outreach)
+    # EXPANSION PACKS (DB-29 .. DB-33 — Reservoirs, Resupply, 4WD/Bylaws, Wetlands/HSE & ILH-Model Landowner Outreach)
     "DB-29": {
         "slug": "wtf_water_inland_reservoirs_structures_wrecks",
         "pillar": "WATER",
@@ -536,6 +555,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["amenity"="hunting_stand"]',
             '["leisure"="shooting_range"]',
             '["sport"="shooting"]',
+            '["club"="shooting"]',
+            '["club"="hunting"]',
             '["shop"="hunting"]',
             '["shop"="weapons"]',
             '["highway"="trailhead"]',
@@ -556,7 +577,7 @@ PACK_REGISTRY: Dict[str, Dict] = {
             '["man_made"="communications_tower"]',
         ],
         "include_ways": True,
-        "desc": "Public Wetlands, State Forests, Hunting Ranges, Hospitals, Clinics, Helipads, Rescue Bases & Comms Towers",
+        "desc": "Public Wetlands, State Forests, Hunting/Shooting Ranges & Clubs, Firearms Stores, Hospitals, Helipads & HSE",
     },
     "DB-33": {
         "slug": "wtf_global_rural_stays_stations_outreach",
@@ -564,27 +585,50 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "kind": "osm",
         "cap": 5000,
         "osm_clauses": [
+            # Hunting Lodges, Outfitters, Hunting/Shooting Clubs & Game Guides (contact-verified in access gate)
+            '["tourism"="hunting_lodge"]',
+            '["building"="hunting_lodge"]',
+            '["club"="hunting"]',
+            '["club"="shooting"]',
+            '["office"="guide"]',
+            # Farm Stays, Rural Stations, Ranches & Farmland Properties with Published Business Contact Details
             '["tourism"="farm_stay"]',
-            '["tourism"="camp_site"]["website"]',
-            '["tourism"="camp_site"]["email"]',
-            '["tourism"="camp_site"]["contact:email"]',
-            '["tourism"="caravan_site"]["website"]',
-            '["tourism"="caravan_site"]["email"]',
-            '["tourism"="chalet"]["website"]',
-            '["tourism"="guest_house"]["rural"="yes"]',
             '["place"="farm"]["website"]',
+            '["place"="farm"]["contact:website"]',
             '["place"="farm"]["email"]',
             '["place"="farm"]["contact:email"]',
+            '["place"="farm"]["phone"]',
+            '["place"="farm"]["contact:phone"]',
+            '["landuse"="farmland"]["website"]',
+            '["landuse"="farmland"]["contact:website"]',
+            '["landuse"="farmland"]["email"]',
+            '["landuse"="farmland"]["contact:email"]',
+            # Commercial Rural Campgrounds, Chalets, Rural Guest Houses & Pay-to-Fish Venues (0%-Commission Outreach)
+            '["tourism"="camp_site"]["website"]',
+            '["tourism"="camp_site"]["contact:website"]',
+            '["tourism"="camp_site"]["email"]',
+            '["tourism"="camp_site"]["contact:email"]',
+            '["tourism"="camp_site"]["phone"]',
+            '["tourism"="camp_site"]["contact:phone"]',
+            '["tourism"="caravan_site"]["website"]',
+            '["tourism"="caravan_site"]["contact:website"]',
+            '["tourism"="caravan_site"]["email"]',
+            '["tourism"="caravan_site"]["contact:email"]',
+            '["tourism"="chalet"]["website"]',
+            '["tourism"="chalet"]["email"]',
+            '["tourism"="guest_house"]["rural"="yes"]',
             '["leisure"="fishing"]["website"]',
+            '["leisure"="fishing"]["contact:website"]',
             '["leisure"="fishing"]["email"]',
+            '["leisure"="fishing"]["contact:email"]',
         ],
         "include_ways": True,
-        "desc": "Global Rural Business Outreach Directory: Farm Stays, Station Stays, Paid Campgrounds & Commercial Fisheries with Published Contact Details",
+        "desc": "ILH-Model 0%-Commission Global Landowner & Station Outreach Directory: Hunting Lodges, Rural Stations, Farm Stays, Paid Campgrounds & Fisheries with Published Contact Details",
     },
 }
 
 # ---------------------------------------------------------------------------
-# 4-TIER ACCESS GATE (ZERO TRESPASS RISK + PAID/BOOKING CLASSIFICATION)
+# 4-TIER ACCESS GATE (ZERO TRESPASS RISK + ILH BOOKING/WALLET CLASSIFICATION)
 # ---------------------------------------------------------------------------
 RESTRICTED_ACCESS_VALUES = {
     "private",
@@ -643,6 +687,10 @@ HARD_NO_TRESPASS_TOKENS = (
 )
 
 
+def has_published_business_contact(tags: Dict[str, str]) -> bool:
+    return any(bool((tags.get(k) or "").strip()) for k in PUBLISHED_CONTACT_KEYS)
+
+
 def classify_access_tier(tags, db_id: str) -> str:
     """4-Tier Gate: PURGE_NO_TRESPASS | PAID_BOOKING_REQUIRED | PAID_ENTRY | PUBLIC_FREE."""
     access = (tags.get("access") or "").strip().lower()
@@ -660,8 +708,16 @@ def classify_access_tier(tags, db_id: str) -> str:
     if (tags.get("man_made") or "").strip().lower() in {"water_well", "storage_tank", "reservoir_covered", "works"}:
         return "PURGE_NO_TRESPASS"
 
-    # 2. Pre-arranged booking / permit venues vs commercial paid-entry venues
-    is_booking_required = access == "permit" or reservation in {"required", "yes"}
+    # 2. DB-33 (ILH-Model Outreach Directory) STRICT REQUIREMENT:
+    # Must carry conspicuously published business email, website, or phone number; defaults to pre-booked access only.
+    if db_id == "DB-33":
+        if not has_published_business_contact(tags):
+            return "PURGE_NO_TRESPASS"
+        return "PAID_BOOKING_REQUIRED"
+
+    # 3. Pre-arranged booking / permit venues vs commercial paid-entry venues
+    is_hunting_lodge = (tags.get("tourism") or "").strip().lower() == "hunting_lodge" or (tags.get("building") or "").strip().lower() == "hunting_lodge"
+    is_booking_required = access == "permit" or reservation in {"required", "yes"} or is_hunting_lodge
     is_paid = (
         fee in {"yes", "interval", "donation"}
         or bool(charge)
@@ -682,19 +738,12 @@ def classify_access_tier(tags, db_id: str) -> str:
     if vehicle in {"private", "no"} and not (is_paid or is_booking_required or is_explicit_public) and db_id in {"DB-18", "DB-28", "DB-31"}:
         return "PURGE_NO_TRESPASS"
 
-    # 3. 100% purge rural farm dams unless commercial pay-to-fish venue
+    # 4. Purge rural farm dams unless commercial pay-to-fish venue
     water_tag = (tags.get("water") or "").strip().lower()
     if water_tag in PRIVATE_WATER_VALUES:
         is_commercial_fishery = (is_paid or is_booking_required) and (tags.get("leisure") or "").strip().lower() == "fishing"
         if not is_commercial_fishery:
             return "PURGE_NO_TRESPASS"
-
-    # 4. DB-33 allows published rural businesses (farm stays / stations with website or email)
-    has_published_contact = any(
-        tags.get(k) for k in ("email", "contact:email", "website", "contact:website", "phone", "contact:phone")
-    )
-    if db_id == "DB-33" and has_published_contact:
-        return "PAID_BOOKING_REQUIRED" if is_booking_required else "PAID_ENTRY"
 
     # 5. Purge untagged private farmland / ownership unless explicitly paid or booking-based
     landuse = (tags.get("landuse") or "").strip().lower()
@@ -727,7 +776,7 @@ def is_private_or_restricted(tags, db_id: str) -> bool:
     return classify_access_tier(tags, db_id) == "PURGE_NO_TRESPASS"
 
 
-def extract_bylaws_summary(tags: Dict[str, str], access_tier: str) -> str:
+def extract_bylaws_summary(tags: Dict[str, str], access_tier: str, db_id: str = "") -> str:
     keys = (
         "maxstay",
         "stay",
@@ -740,6 +789,7 @@ def extract_bylaws_summary(tags: Dict[str, str], access_tier: str) -> str:
         "charge",
         "toll",
         "access",
+        "reservation",
         "motorboat",
         "boat",
         "fishing",
@@ -755,25 +805,88 @@ def extract_bylaws_summary(tags: Dict[str, str], access_tier: str) -> str:
         "contact:email",
         "website",
         "contact:website",
+        "url",
         "phone",
         "contact:phone",
+        "mobile",
+        "contact:mobile",
     )
     parts = [f"{k}={tags[k]}" for k in keys if tags.get(k)]
-    if access_tier == "PAID_BOOKING_REQUIRED":
-        parts.insert(0, "PRE-ARRANGED BOOKING / PERMIT REQUIRED - NO WALK-IN ENTRY")
-    return " | ".join(parts) if parts else "Standard public access - check local signage"
+    if db_id == "DB-33":
+        parts.insert(
+            0,
+            "0%-COMMISSION LANDOWNER OUTREACH PARTNER CANDIDATE | PRE-ARRANGED BOOKING ONLY - NO WALK-IN ENTRY | LEAVE GATES AS FOUND & RESPECT STOCK/BIOSECURITY BUFFERS",
+        )
+    elif access_tier == "PAID_BOOKING_REQUIRED":
+        parts.insert(0, "PRE-ARRANGED BOOKING / PERMIT REQUIRED - NO WALK-IN ENTRY | LEAVE GATES AS FOUND & CHECK BIOSECURITY RULES")
+    return " | ".join(parts) if parts else "Standard public access - check local signage & seasonal closures"
 
 
 def infer_wallet_requirements(tags: Dict[str, str], db_id: str, access_tier: str) -> str:
+    """ILH-aligned Digital Compliance Wallet requirements for hunting, rural stations, ranges, and waterways."""
     reqs: List[str] = []
     if access_tier == "PAID_BOOKING_REQUIRED":
         reqs.append("BOOKING_PERMIT")
-    if db_id in {"DB-17", "DB-32", "DB-33"} and (tags.get("amenity") == "hunting_stand" or tags.get("hunting") == "yes"):
-        reqs.extend(["SSAA_INSURANCE", "FIREARMS_LICENCE"])
+
+    # 1. DB-33 (ILH-Model Private Station / Farm Stay / Hunting Lodge Booking & Outreach)
+    if db_id == "DB-33":
+        is_rural_or_hunt = (
+            tags.get("tourism") in {"farm_stay", "hunting_lodge", "camp_site", "chalet", "guest_house"}
+            or tags.get("building") == "hunting_lodge"
+            or tags.get("place") == "farm"
+            or tags.get("landuse") == "farmland"
+            or tags.get("club") in {"hunting", "shooting"}
+            or tags.get("office") == "guide"
+        )
+        if is_rural_or_hunt:
+            reqs.extend([
+                "PUBLIC_LIABILITY_INSURANCE_20M_SSAA",
+                "FIREARMS_LICENCE_IF_HUNTING",
+                "SIGNED_BIOSECURITY_GATE_WAIVER",
+            ])
+        if tags.get("leisure") == "fishing":
+            reqs.append("STATE_FISHING_LICENCE")
+
+    # 2. DB-17 (Public Hunting Lands / State Forests / National Parks)
+    elif db_id == "DB-17":
+        if tags.get("landuse") == "forest" or tags.get("boundary") == "forest" or tags.get("hunting") == "yes":
+            reqs.extend([
+                "STATE_HUNTING_PERMIT_OR_R_LICENCE",
+                "PUBLIC_LIABILITY_INSURANCE_20M_SSAA",
+                "FIREARMS_LICENCE",
+            ])
+        else:
+            reqs.append("PARK_ENTRY_OR_CAMP_PERMIT_CHECK")
+
+    # 3. DB-32 (Hunting Stands, Shooting Ranges, Hunting/Shooting Clubs & Firearms Stores)
+    elif db_id == "DB-32":
+        if (
+            tags.get("amenity") == "hunting_stand"
+            or tags.get("hunting") == "yes"
+            or tags.get("boundary") == "forest"
+        ):
+            reqs.extend([
+                "STATE_HUNTING_PERMIT_OR_R_LICENCE",
+                "PUBLIC_LIABILITY_INSURANCE_20M_SSAA",
+                "FIREARMS_LICENCE",
+            ])
+        elif (
+            tags.get("leisure") == "shooting_range"
+            or tags.get("sport") == "shooting"
+            or tags.get("club") in {"shooting", "hunting"}
+            or tags.get("shop") in {"hunting", "weapons"}
+        ):
+            reqs.extend([
+                "FIREARMS_LICENCE",
+                "SSAA_OR_RANGE_INSURANCE",
+            ])
+
+    # 4. DB-12 & DB-29 (Waterways, Boat Ramps, Marinas & Fisheries)
     if db_id in {"DB-12", "DB-29"} and (
         tags.get("leisure") in {"slipway", "marina", "fishing"} or tags.get("amenity") == "boat_ramp"
     ):
         reqs.append("STATE_FISHING_OR_BOAT_LICENCE")
+
     return ",".join(dict.fromkeys(reqs)) if reqs else "NONE"
 
 
@@ -799,6 +912,11 @@ def parse_osm_clauses(clauses: List[str]) -> List[List[Tuple[str, Optional[str]]
 
 def classify_osm_category(tags: Dict[str, str], fallback: str) -> str:
     for key in (
+        "tourism",
+        "club",
+        "office",
+        "place",
+        "landuse",
         "waterway",
         "water",
         "natural",
@@ -808,7 +926,6 @@ def classify_osm_category(tags: Dict[str, str], fallback: str) -> str:
         "historic",
         "man_made",
         "amenity",
-        "tourism",
         "seamark:type",
         "aeroway",
         "emergency",
@@ -975,7 +1092,7 @@ def query_geofabrik_extract(
                         matched = False
                         break
                 if matched:
-                    if exclude_private and is_private_or_restricted(tags, db_id):
+                    if (exclude_private or db_id == "DB-33") and is_private_or_restricted(tags, db_id):
                         self.private_skipped += 1
                         return False
                     return True
@@ -1068,7 +1185,6 @@ def query_geofabrik_extract(
 
                 err_msg = (res.stderr or res.stdout or "").strip()
                 print(f"[{db_id}] Geofabrik {sector_code} interrupted (rc={res.returncode}): {err_msg}", flush=True)
-                # Only keep .part on genuine mid-stream timeouts/partial reads (18, 28, 56); wipe on 416 or other errors
                 if res.returncode not in (18, 28, 56) or "416" in err_msg:
                     part_pbf.unlink(missing_ok=True)
                 time.sleep(15.0 * attempt)
@@ -1118,7 +1234,6 @@ def build_osm_spatial_pack(
     named_bucket: List[Dict] = []
     unnamed_bucket: List[Dict] = []
 
-    # Read EVERY sector in extract_list up to per_sector_ceiling without breaking early or truncating across sectors
     for sector_code, pbf_url in extract_list:
         elems, priv_skipped = query_geofabrik_extract(
             db_id=db_id,
@@ -1139,10 +1254,10 @@ def build_osm_spatial_pack(
                 continue
             seen_ids.add(oid)
             tags = el.get("tags", {})
-            raw_name = (tags.get("name") or tags.get("name:en") or tags.get("ref") or "").strip()
+            raw_name = (tags.get("name") or tags.get("name:en") or tags.get("operator") or tags.get("ref") or "").strip()
             cat = classify_osm_category(tags, cfg["slug"])
             access_tier = classify_access_tier(tags, db_id)
-            bylaws_summary = extract_bylaws_summary(tags, access_tier)
+            bylaws_summary = extract_bylaws_summary(tags, access_tier, db_id=db_id)
             wallet_reqs = infer_wallet_requirements(tags, db_id, access_tier)
 
             record = {
@@ -1347,7 +1462,6 @@ def build_curated_vault_pack(
     named_bucket: List[Dict] = []
     unnamed_bucket: List[Dict] = []
 
-    # Read EVERY sector in extract_list up to per_sector_ceiling without breaking early or truncating across sectors
     for sector_code, pbf_url in extract_list:
         elems, priv_skipped = query_geofabrik_extract(
             db_id=db_id,
@@ -1371,7 +1485,7 @@ def build_curated_vault_pack(
             raw_name = (tags.get("name") or tags.get("name:en") or tags.get("ref") or "").strip()
             cat = classify_osm_category(tags, cfg["slug"])
             access_tier = classify_access_tier(tags, db_id)
-            bylaws_summary = extract_bylaws_summary(tags, access_tier)
+            bylaws_summary = extract_bylaws_summary(tags, access_tier, db_id=db_id)
             wallet_reqs = infer_wallet_requirements(tags, db_id, access_tier)
 
             record = {
@@ -1736,7 +1850,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # MAIN CLI ENTRYPOINT
 # ---------------------------------------------------------------------------
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.3")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.4")
     parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-29)")
     parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
     parser.add_argument(
