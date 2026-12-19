@@ -287,12 +287,12 @@ jobs:
             fi
 
             git add data/packs
-            git commit -m "Build ${DB_ID} (${REGION}) [${label} -> ${shard_status}]" || true
+            git commit -m "Build ${DB_ID} (${REGION}) [${label} ->${shard_status}]" || true
 
             for attempt in 1 2 3 4 5 6 7 8 9 10; do
               git rebase --abort 2>/dev/null || true
               if git fetch origin main && git rebase origin/main && git push origin HEAD:main; then
-                echo "Pushed ${DB_ID} (${REGION}) [${label} -> ${shard_status}] cleanly."
+                echo "Pushed ${DB_ID} (${REGION}) [${label} ->${shard_status}] cleanly."
                 return 0
               fi
               echo "Push retry ${attempt}/10 for ${DB_ID} (${REGION})..."
@@ -350,7 +350,7 @@ jobs:
           print(f"{rb} {rp}")
           PYEOF
             )
-            echo "=== [${DB_ID} (${REGION})] Starting/resuming auto_all from batch_${RESUME_B} pass ${RESUME_P} ==="
+            echo "=== [${DB_ID} (${REGION})] Starting/resuming auto_all from batch_${RESUME_B} pass${RESUME_P} ==="
 
             for b in 1 2 3 4 5 6 7 8; do
               if [ "$b" -lt "$RESUME_B" ]; then
@@ -366,195 +366,4 @@ jobs:
 
               while true; do
                 NOW_TS=$(date +%s)
-                if [ $((NOW_TS - START_TS)) -ge "$MAX_RUNTIME_SEC" ]; then
-                  echo "300-minute soft checkpoint reached for ${DB_ID} (${REGION}) at batch_${b} pass ${p}. Saving exact resume cursor, holding 30s cooldown, and exiting 0."
-                  push_changes "checkpoint_b${b}_p${p}" "PARTIAL_CHECKPOINT" "$b" "$p"
-                  sleep 30
-                  exit 0
-                fi
-
-                if [ "$p" -eq 1 ]; then
-                  MODE="batch_${b}"
-                else
-                  MODE="batch_${b}_p${p}"
-                fi
-
-                LOG_FILE="/tmp/${DB_ID}_${REGION}_${MODE}.log"
-                echo "=== [${DB_ID} (${REGION})] Running ${MODE} ==="
-                python scripts/harvest_individual_db.py \
-                  --db-id "$DB_ID" \
-                  --region "$REGION" \
-                  --batch-mode "$MODE" \
-                  $PRIV_FLAG 2>&1 | tee "$LOG_FILE"
-
-                if grep -q "\[DRAINED\]" "$LOG_FILE"; then
-                  echo "=== [${DB_ID} (${REGION})] batch_${b} DRAINED ==="
-                  if [ "$b" -lt 8 ]; then
-                    push_changes "$MODE" "BATCH_${b}_DRAINED" $((b + 1)) 1
-                  else
-                    push_changes "$MODE" "DRAINED" 9 1
-                  fi
-                  break
-                else
-                  NEXT_P=$((p + 1))
-                  if [ "$NEXT_P" -gt 60 ]; then
-                    echo "=== [${DB_ID} (${REGION})] batch_${b} hit 60-pass safety cap ==="
-                    if [ "$b" -lt 8 ]; then
-                      push_changes "$MODE" "BATCH_${b}_CAP60" $((b + 1)) 1
-                    else
-                      push_changes "$MODE" "DRAINED" 9 1
-                    fi
-                    break
-                  fi
-                  push_changes "$MODE" "IN_PROGRESS" "$b" "$NEXT_P"
-                  p="$NEXT_P"
-                fi
-              done
-            done
-          else
-            python scripts/harvest_individual_db.py \
-              --db-id "$DB_ID" \
-              --region "$REGION" \
-              --batch-mode "$BATCH_MODE" \
-              $PRIV_FLAG
-            push_changes "$BATCH_MODE" "SINGLE_BATCH_DONE" 1 1
-          fi
-
-          echo "=== Finished ${DB_ID} (${REGION}). Holding 30-second port & git cooldown before next queued runner starts ==="
-          sleep 30
-
-  chain-next-wave:
-    needs: [select-matrix, build-packs]
-    if: >-
-      always() &&
-      needs.select-matrix.outputs.has_work == 'true' &&
-      github.event_name == 'workflow_dispatch' &&
-      (github.event.inputs.auto_chain == true || github.event.inputs.auto_chain == 'true')
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout latest main to inspect per-shard checkpoints
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-
-      - name: Check remaining un-drained shards & baton-pass next wave if needed
-        env:
-          GH_TOKEN: ${{ secrets.WORKFLOW_CHAIN_PAT || github.token }}
-          TARGET_DBS: ${{ needs.select-matrix.outputs.effective_target_dbs }}
-          BATCH_MODE: ${{ needs.select-matrix.outputs.effective_batch_mode }}
-          EXCLUDE_PRIVATE: ${{ needs.select-matrix.outputs.effective_exclude_private }}
-          MAX_WAVE: ${{ github.event.inputs.max_jobs_per_wave || '24' }}
-          CUR_DEPTH: ${{ github.event.inputs.chain_depth || '1' }}
-        run: |
-          set -euo pipefail
-
-          if [ "$BATCH_MODE" != "auto_all" ]; then
-            echo "Batch mode is '${BATCH_MODE}' (not auto_all); no continuation wave required."
-            exit 0
-          fi
-
-          NEXT_DEPTH=$((CUR_DEPTH + 1))
-          if [ "$NEXT_DEPTH" -gt 120 ]; then
-            echo "Safety ceiling of 120 chained waves reached. Stopping auto-chain cleanly."
-            exit 0
-          fi
-
-          REMAINING=$(python - "$TARGET_DBS" <<'PYEOF'
-          import json, sys
-          from pathlib import Path
-
-          raw = sys.argv[1].strip().upper()
-          bio_core = [f"DB-{i:02d}" for i in range(1, 12)] + [
-              "DB-13", "DB-14", "DB-15", "DB-16", "DB-24",
-              "DB-50", "DB-51", "DB-52", "DB-53", "DB-54",
-              "DB-79", "DB-80", "DB-82", "DB-83", "DB-84", "DB-85"
-          ]
-          antitroll_packs = ["DB-73", "DB-74", "DB-75", "DB-76", "DB-77", "DB-78", "DB-81"]
-          crowd_hotspots = ["DB-38", "DB-39", "DB-40"]
-          spatial_core = [
-              "DB-12", "DB-17", "DB-18", "DB-19", "DB-20", "DB-21", "DB-22", "DB-23",
-              "DB-25", "DB-26", "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32",
-              "DB-34", "DB-35", "DB-36", "DB-37", "DB-45",
-              "DB-61", "DB-62", "DB-63", "DB-64", "DB-65", "DB-66"
-          ]
-          outreach_broker_clubs = ["DB-33", "DB-41", "DB-42", "DB-43", "DB-44", "DB-60", "DB-67", "DB-68", "DB-69"]
-          calendar_regs_foundations = [
-              "DB-46", "DB-47", "DB-48", "DB-49", "DB-55", "DB-56", "DB-57",
-              "DB-58", "DB-59", "DB-70", "DB-71", "DB-72", "DB-86", "DB-87", "DB-88"
-          ]
-          pioneer_router_delta = ["DB-90", "DB-91", "DB-92", "DB-93", "DB-89"]
-          heavy_sharded_dbs = {
-              "DB-12", "DB-17", "DB-18", "DB-19", "DB-20", "DB-21", "DB-22", "DB-23",
-              "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32", "DB-33",
-              "DB-34", "DB-35", "DB-36", "DB-37", "DB-41", "DB-42", "DB-43", "DB-44",
-              "DB-45", "DB-61", "DB-62", "DB-63", "DB-64", "DB-65", "DB-66",
-              "DB-67", "DB-68", "DB-69", "DB-78", "DB-91"
-          }
-          all_93_ordered = [f"DB-{i:02d}" for i in range(1, 94)]
-          group_map = {
-              "ALL": all_93_ordered,
-              "ALL_93": all_93_ordered,
-              "ALL_SPATIAL": spatial_core + [d for d in outreach_broker_clubs if d != "DB-60"] + ["DB-78", "DB-91"],
-              "ALL_BIO": bio_core,
-              "ALL_ANTITROLL": antitroll_packs,
-              "ALL_HOTSPOTS": crowd_hotspots,
-              "ALL_OUTREACH": outreach_broker_clubs,
-              "ALL_CALENDARS": calendar_regs_foundations,
-              "ALL_PIONEER": pioneer_router_delta,
-          }
-          selected = group_map.get(raw, [x.strip() for x in raw.split(",") if x.strip()])
-
-          drained = set()
-          ckpt_dir = Path("data/packs/_checkpoints")
-          if ckpt_dir.exists():
-              for cf in ckpt_dir.glob("*.json"):
-                  try:
-                      meta = json.loads(cf.read_text(encoding="utf-8"))
-                      if isinstance(meta, dict) and meta.get("status") == "DRAINED":
-                          sk = meta.get("shard_key") or f"{meta.get('db_id')}::{meta.get('region')}"
-                          drained.add(sk)
-                  except Exception:
-                      pass
-
-          rem = 0
-          for db in selected:
-              if db in heavy_sharded_dbs:
-                  for reg in ("OC-AS", "NA", "SA-AF", "EU-UK"):
-                      if f"{db}::{reg}" not in drained:
-                          rem += 1
-              else:
-                  if f"{db}::GLOBAL" not in drained:
-                      rem += 1
-          print(rem)
-          PYEOF
-          )
-
-          echo "Remaining un-drained shards across target '${TARGET_DBS}': ${REMAINING}"
-          if [ "$REMAINING" -gt 0 ]; then
-            echo "Holding 30-second cooldown before dispatching Wave #${NEXT_DEPTH}..."
-            sleep 30
-            DISPATCHED="false"
-            for attempt in 1 2 3 4 5; do
-              if gh workflow run build_database.yml \
-                --repo "${GITHUB_REPOSITORY}" \
-                --ref main \
-                -f target_dbs="${TARGET_DBS}" \
-                -f batch_mode="${BATCH_MODE}" \
-                -f exclude_private="${EXCLUDE_PRIVATE}" \
-                -f max_jobs_per_wave="${MAX_WAVE}" \
-                -f auto_chain="true" \
-                -f chain_depth="${NEXT_DEPTH}"; then
-                echo "Dispatched continuation Wave #${NEXT_DEPTH} cleanly."
-                DISPATCHED="true"
-                break
-              fi
-              echo "gh workflow run attempt ${attempt}/5 failed; retrying in $((attempt * 6))s..."
-              sleep $((attempt * 6))
-            done
-            if [ "$DISPATCHED" != "true" ]; then
-              echo "::warning::Could not auto-dispatch Wave #${NEXT_DEPTH} with default token. Add repo secret WORKFLOW_CHAIN_PAT (Actions: Read/Write) or click Run workflow manually to resume from saved checkpoints."
-            fi
-          else
-            echo "All target shards for '${TARGET_DBS}' are DRAINED. Planetary harvest wave sequence complete!"
-          fi
+                if [ $((NOW_TS - START_TS)) -ge "$MAX_RUNTIME_SEC
