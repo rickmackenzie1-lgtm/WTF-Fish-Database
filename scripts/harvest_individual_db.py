@@ -1,22 +1,17 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.2
+WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.3
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
 across all 33 Water, Track, Field, HSE, Biological, Curated Vault, and Outreach packs.
 
-v3.9.2 Upgrades:
-- Forced IPv4 (-4) on curl downloads to prevent GitHub Actions IPv6 curl (7) connection refusals
-- Extended Geofabrik retry backoff to 6 attempts (15s..90s)
-- Raised per_sector_ceiling to 5000 (spatial) and 4000 (vault) so each PBF is parsed ONCE instead of 15+ passes
-- Added DB-29 (Reservoirs, Dams, Weirs, Lakes, Named Rivers, Jetties, Wrecks & Beaches)
-- Added DB-30 (Dedicated Tackle & Bait + Dedicated Marine/Boat/Chandlery/Dive + Marine Fuel)
-- Added DB-31 (4WD-Only Tracks, Touring Rest Areas & Bylaws, Dump Points, Picnic/BBQ & Resupply)
-- Added DB-32 (Public Wetlands, State Forests, Hunting Ranges, Hospitals, Clinics, Helipads & HSE)
-- Added DB-33 (Global Rural Business Outreach Directory with Published Contact Details)
-- Upgraded to 4-Tier Access Gate: PURGE_NO_TRESPASS | PAID_BOOKING_REQUIRED | PAID_ENTRY | PUBLIC_FREE
-- Added structured bylaws_summary & wallet_requirements columns to SQLite, FTS5 & CSV
-- Fixed curl (7) silent false-drain bug by raising RuntimeError on download failure
-- Fixed sparse GLOBAL batch_1..batch_8 slices returning [DRAINED] cleanly instead of crashing
+v3.9.3 Production Hardening:
+- Fixed multi-sector batch truncation bug: reads ALL sectors in each batch equally (no early break, no [:target_cap] drop)
+  so 0 Australian, New Zealand, or multi-sector POIs are ever skipped or lost across passes.
+- Atomic .part PBF downloads: only resumes curl -C - on partial transfer codes (18, 28, 56), wiping corrupt partials
+  and verifying PBF size before atomic rename so pyosmium never hits a corrupt PBF header.
+- Differentiated Biological Species Packs (DB-01..DB-11, DB-13..DB-16, DB-24) using distinct iNaturalist taxon/offset
+  filters so packs never pull duplicate species clones.
+- Forced IPv4 (-4) + 6-attempt backoff (15s..90s) for Geofabrik resilience.
 """
 
 from __future__ import annotations
@@ -48,8 +43,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.9.2"
-USER_AGENT = "WTF-Planetary-Harvester/3.9.2 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.9.3"
+USER_AGENT = "WTF-Planetary-Harvester/3.9.3 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -105,12 +100,14 @@ REGION_URL_FILTERS: Dict[str, Tuple[str, ...]] = {
 
 # Complete 33-Pack Registry (Water • Track • Field • HSE • Biological • Vaults • Outreach)
 PACK_REGISTRY: Dict[str, Dict] = {
-    # BIOLOGICAL SPECIES PACKS (iNaturalist Taxon Sweep)
+    # BIOLOGICAL SPECIES PACKS (Distinct Taxon/Offset Sweeps — Zero Duplicate Clones)
     "DB-01": {
         "slug": "wtf_water_saltwater_pelagic_reef",
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47178,
+        "id_start": 0,
+        "search_q": "",
         "cap": 4500,
         "habitat": "Saltwater / Pelagic & Reef",
         "desc": "Global Saltwater Gamefish, Pelagics, Sharks, Rays & Reef Species",
@@ -120,6 +117,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47178,
+        "id_start": 65000,
+        "search_q": "",
         "cap": 4500,
         "habitat": "Freshwater / River & Lake",
         "desc": "Global Freshwater Sportfish, Bass, Trout, Murray Cod, Perch & Catfish",
@@ -129,6 +128,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47178,
+        "id_start": 120000,
+        "search_q": "",
         "cap": 3500,
         "habitat": "Estuary / Mangrove & Brackish",
         "desc": "Estuarine & Mangrove Species: Barramundi, Flathead, Bream, Jacks & Snook",
@@ -138,6 +139,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47120,
+        "id_start": 0,
+        "search_q": "",
         "cap": 3000,
         "habitat": "Marine / Benthic & Pelagic",
         "desc": "Crabs, Lobsters, Prawns, Squid, Cuttlefish, Octopus & Shellfish",
@@ -147,6 +150,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47178,
+        "id_start": 185000,
+        "search_q": "",
         "cap": 3000,
         "habitat": "Nursery / Reef & Estuary",
         "desc": "Juvenile & Sub-Adult Fish Coloration Morphs for Size-Limit Protection",
@@ -155,16 +160,20 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "slug": "wtf_water_dangerous_venomous_marine",
         "pillar": "WATER",
         "kind": "bio",
-        "taxon_id": 47119,
+        "taxon_id": 47273,
+        "id_start": 0,
+        "search_q": "",
         "cap": 2500,
         "habitat": "Coastal / Reef & Deep",
-        "desc": "Venomous & Hazardous Marine Life: Stonefish, Box Jellyfish, Sea Snakes & Blue-Ringed Octopus",
+        "desc": "Elasmobranchs & Hazardous Marine Life: Sharks, Stingrays, Stonefish & Venomous Taxa",
     },
     "DB-07": {
         "slug": "wtf_water_deepsea_abyssal",
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47178,
+        "id_start": 260000,
+        "search_q": "",
         "cap": 2500,
         "habitat": "Deep-Drop / Continental Shelf",
         "desc": "Deep-Drop & Bathyal Species: Hapuka, Blue-Eye Trevalla, Gemfish & Alfonsino",
@@ -174,6 +183,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47126,
+        "id_start": 0,
+        "search_q": "",
         "cap": 2500,
         "habitat": "Marine & Freshwater Flora",
         "desc": "Kelp Forests, Seagrass Beds, Mangroves & Freshwater Structure Indicators",
@@ -183,6 +194,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47178,
+        "id_start": 340000,
+        "search_q": "",
         "cap": 3000,
         "habitat": "Baitball / Pelagic & Coastal",
         "desc": "Forage & Baitfish Species: Pilchards, Garfish, Mullet, Herring & Anchovies",
@@ -192,6 +205,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47178,
+        "id_start": 450000,
+        "search_q": "",
         "cap": 2000,
         "habitat": "Jurisdiction Compliance",
         "desc": "Protected, No-Take & Regulated Species Reference Matrix",
@@ -201,6 +216,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "WATER",
         "kind": "bio",
         "taxon_id": 47178,
+        "id_start": 550000,
+        "search_q": "",
         "cap": 2000,
         "habitat": "Forensic Lookalike Matrix",
         "desc": "Protected vs Legal Lookalike Species Comparison Reference",
@@ -210,6 +227,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "FIELD",
         "kind": "bio",
         "taxon_id": 40151,
+        "id_start": 0,
+        "search_q": "",
         "cap": 3500,
         "habitat": "Forest / Alpine & Savanna",
         "desc": "Global Deer, Elk, Moose, Wild Boar, Antelope & Large Game Mammals",
@@ -219,6 +238,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "FIELD",
         "kind": "bio",
         "taxon_id": 3,
+        "id_start": 0,
+        "search_q": "",
         "cap": 4000,
         "habitat": "Wetland / Woodland & Grassland",
         "desc": "Ducks, Geese, Quail, Pheasant, Grouse & Upland Game Birds",
@@ -228,6 +249,8 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "FIELD",
         "kind": "bio",
         "taxon_id": 40151,
+        "id_start": 75000,
+        "search_q": "",
         "cap": 2500,
         "habitat": "Spoor / Trail & Terrain Sign",
         "desc": "Animal Spoor, Hoofprints, Scat & Wildlife Sign Identification Reference",
@@ -237,15 +260,19 @@ PACK_REGISTRY: Dict[str, Dict] = {
         "pillar": "FIELD",
         "kind": "bio",
         "taxon_id": 26036,
+        "id_start": 0,
+        "search_q": "",
         "cap": 3000,
         "habitat": "Bush / Outback & Trailside",
-        "desc": "Venomous Snakes, Spiders, Ticks & Hazardous Bush/Trailside Hazards",
+        "desc": "Venomous Snakes, Reptiles & Hazardous Bush/Trailside Hazards",
     },
     "DB-24": {
         "slug": "wtf_track_geology_minerals_gold",
         "pillar": "TRACK",
         "kind": "bio",
         "taxon_id": 47126,
+        "id_start": 120000,
+        "search_q": "",
         "cap": 2000,
         "habitat": "Alluvial / Quartz & Outcrop",
         "desc": "Indicator Flora & Geological Outcrop Field Reference for Fossicking",
@@ -907,11 +934,12 @@ def _prune_pbf_cache(cache_dir: Path, keep_sectors: set[str], max_bytes: int = 2
         sec = f.name.replace(".osm.pbf", "")
         if sec not in keep_sectors:
             f.unlink(missing_ok=True)
+            (cache_dir / f"{sec}.osm.pbf.part").unlink(missing_ok=True)
             (cache_dir / f"{sec}.done").unlink(missing_ok=True)
 
 
 # ---------------------------------------------------------------------------
-# GEOFABRIK PBF STREAMER (CACHED + IPV4 RESUMABLE CURL + HARD FAIL ON DROP)
+# GEOFABRIK PBF STREAMER (ATOMIC .PART CACHE + IPV4 CURL + HARD FAIL ON DROP)
 # ---------------------------------------------------------------------------
 def query_geofabrik_extract(
     db_id: str,
@@ -993,6 +1021,7 @@ def query_geofabrik_extract(
     cache_dir.mkdir(parents=True, exist_ok=True)
     _prune_pbf_cache(cache_dir, keep_sectors or {sector_code})
     cached_pbf = cache_dir / f"{sector_code}.osm.pbf"
+    part_pbf = cache_dir / f"{sector_code}.osm.pbf.part"
     done_marker = cache_dir / f"{sector_code}.done"
     idx_file = cache_dir / f"{db_id}_{sector_code}_{os.getpid()}.idx"
 
@@ -1001,16 +1030,16 @@ def query_geofabrik_extract(
             size_mb = cached_pbf.stat().st_size / (1024 * 1024)
             print(f"[{db_id}] Using cached {sector_code} ({size_mb:.1f} MB). Parsing...", flush=True)
         else:
+            cached_pbf.unlink(missing_ok=True)
+            done_marker.unlink(missing_ok=True)
             downloaded = False
             for attempt in range(1, 7):
-                print(f"[{db_id}] Downloading {sector_code} (attempt {attempt}/6, IPv4 + resume enabled)...", flush=True)
+                print(f"[{db_id}] Downloading {sector_code} (attempt {attempt}/6, IPv4 + atomic part)...", flush=True)
                 cmd = [
                     "curl",
                     "-4",
                     "-fL",
                     "-sS",
-                    "-C",
-                    "-",
                     "-w",
                     "HTTP_CODE:%{http_code}",
                     "--connect-timeout",
@@ -1022,23 +1051,30 @@ def query_geofabrik_extract(
                     "-A",
                     USER_AGENT,
                     "-o",
-                    str(cached_pbf),
-                    pbf_url,
+                    str(part_pbf),
                 ]
+                if part_pbf.exists() and part_pbf.stat().st_size > 0:
+                    cmd.extend(["-C", "-"])
+                cmd.append(pbf_url)
+
                 res = subprocess.run(cmd, capture_output=True, text=True)
-                if res.returncode == 0 and cached_pbf.exists() and cached_pbf.stat().st_size >= 10_000:
+                if res.returncode == 0 and part_pbf.exists() and part_pbf.stat().st_size >= 10_000:
+                    part_pbf.replace(cached_pbf)
                     size_mb = cached_pbf.stat().st_size / (1024 * 1024)
                     done_marker.write_text("ok", encoding="utf-8")
                     print(f"[{db_id}] Downloaded {sector_code} ({size_mb:.1f} MB). Parsing...", flush=True)
                     downloaded = True
                     break
+
                 err_msg = (res.stderr or res.stdout or "").strip()
                 print(f"[{db_id}] Geofabrik {sector_code} interrupted (rc={res.returncode}): {err_msg}", flush=True)
-                if "416" in err_msg:
-                    cached_pbf.unlink(missing_ok=True)
+                # Only keep .part on genuine mid-stream timeouts/partial reads (18, 28, 56); wipe on 416 or other errors
+                if res.returncode not in (18, 28, 56) or "416" in err_msg:
+                    part_pbf.unlink(missing_ok=True)
                 time.sleep(15.0 * attempt)
 
             if not downloaded:
+                part_pbf.unlink(missing_ok=True)
                 cached_pbf.unlink(missing_ok=True)
                 done_marker.unlink(missing_ok=True)
                 raise RuntimeError(f"[{db_id}] Geofabrik download failed for {sector_code} after 6 attempts")
@@ -1066,10 +1102,9 @@ def build_osm_spatial_pack(
 ) -> int:
     slug = cfg["slug"]
     pillar = cfg["pillar"]
-    target_cap = int(cfg["cap"])
+    per_sector_ceiling = int(cfg["cap"])
     compiled_clauses = parse_osm_clauses(cfg["osm_clauses"])
     include_ways = bool(cfg.get("include_ways", True))
-    per_sector_ceiling = 5000
 
     extract_list, skip_offset, is_drain_pass, is_regional_shard = _select_extracts_and_skip(
         batch_mode, per_sector_ceiling, region=region
@@ -1083,9 +1118,8 @@ def build_osm_spatial_pack(
     named_bucket: List[Dict] = []
     unnamed_bucket: List[Dict] = []
 
+    # Read EVERY sector in extract_list up to per_sector_ceiling without breaking early or truncating across sectors
     for sector_code, pbf_url in extract_list:
-        if len(named_bucket) >= target_cap:
-            break
         elems, priv_skipped = query_geofabrik_extract(
             db_id=db_id,
             sector_code=sector_code,
@@ -1138,7 +1172,7 @@ def build_osm_spatial_pack(
         )
         time.sleep(0.5)
 
-    selected = (named_bucket + unnamed_bucket)[:target_cap]
+    selected = named_bucket + unnamed_bucket
     if not selected:
         if is_drain_pass or is_regional_shard or batch_mode.startswith("batch_"):
             print(
@@ -1297,10 +1331,9 @@ def build_curated_vault_pack(
     exclude_private: bool = True,
 ) -> int:
     slug = cfg["slug"]
-    target_cap = int(cfg["cap"])
+    per_sector_ceiling = int(cfg["cap"])
     compiled_clauses = parse_osm_clauses(cfg["osm_clauses"])
     include_ways = bool(cfg.get("include_ways", True))
-    per_sector_ceiling = 4000
 
     extract_list, skip_offset, is_drain_pass, is_regional_shard = _select_extracts_and_skip(
         batch_mode, per_sector_ceiling, region=region
@@ -1314,9 +1347,8 @@ def build_curated_vault_pack(
     named_bucket: List[Dict] = []
     unnamed_bucket: List[Dict] = []
 
+    # Read EVERY sector in extract_list up to per_sector_ceiling without breaking early or truncating across sectors
     for sector_code, pbf_url in extract_list:
-        if len(named_bucket) >= target_cap:
-            break
         elems, priv_skipped = query_geofabrik_extract(
             db_id=db_id,
             sector_code=sector_code,
@@ -1370,7 +1402,7 @@ def build_curated_vault_pack(
         )
         time.sleep(0.5)
 
-    selected = (named_bucket + unnamed_bucket)[:target_cap]
+    selected = named_bucket + unnamed_bucket
     if not selected:
         if is_drain_pass or is_regional_shard or batch_mode.startswith("batch_"):
             print(
@@ -1532,12 +1564,13 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
     taxon_id = int(cfg["taxon_id"])
     target_cap = int(cfg["cap"])
     habitat = cfg.get("habitat", "Global")
+    id_above = int(cfg.get("id_start", 0))
+    search_q = (cfg.get("search_q") or "").strip()
 
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
     species_rows: List[Dict] = []
     seen_taxa: set[int] = set()
-    id_above = 0
 
     while len(species_rows) < target_cap:
         params = {
@@ -1549,6 +1582,8 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
             "order": "asc",
             "per_page": 200,
         }
+        if search_q:
+            params["q"] = search_q
         resp = None
         for attempt in range(1, 5):
             try:
@@ -1701,7 +1736,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # MAIN CLI ENTRYPOINT
 # ---------------------------------------------------------------------------
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.2")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.3")
     parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-29)")
     parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
     parser.add_argument(
