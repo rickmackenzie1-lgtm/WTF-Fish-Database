@@ -77,7 +77,6 @@ jobs:
               except ValueError:
                   wave_cap = 24
 
-          # Complete 93-Database Groupings (DB-01 .. DB-93 -> 0 gaps, 0 overlaps)
           bio_core = [f"DB-{i:02d}" for i in range(1, 12)] + [
               "DB-13", "DB-14", "DB-15", "DB-16", "DB-24",
               "DB-50", "DB-51", "DB-52", "DB-53", "DB-54",
@@ -100,7 +99,6 @@ jobs:
           ]
           pioneer_router_delta = ["DB-90", "DB-91", "DB-92", "DB-93", "DB-89"]
 
-          # 35 Heavy continental-sharded OSM / Marker / Outreach / Geofence packs (split across OC-AS, NA, SA-AF, EU-UK)
           heavy_sharded_dbs = {
               "DB-12", "DB-17", "DB-18", "DB-19", "DB-20", "DB-21", "DB-22", "DB-23",
               "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32", "DB-33",
@@ -133,7 +131,6 @@ jobs:
           else:
               selected_dbs = [x.strip() for x in raw.split(",") if x.strip()]
 
-          # Load checkpoint_ledger.json so already-DRAINED shards are skipped automatically on wave baton-passes
           ledger_path = Path("data/packs/checkpoint_ledger.json")
           drained_keys = set()
           if ledger_path.exists() and batch_mode == "auto_all" and raw != "MONTHLY_DELTA":
@@ -284,11 +281,8 @@ jobs:
           }
 
           START_TS=$(date +%s)
-          # 300-minute clean soft checkpoint ceiling (60 minutes below GitHub's 360-minute hard job timeout)
           MAX_RUNTIME_SEC=$((300 * 60))
 
-          # 56 Single-pass packs (Bio, Crowd Hotspots, Calendars, Entry Regs, Anti-Troll Bio, Botany, Paleo, Router, Delta, Ledger)
-          # vs 37 Multi-batch OSM PBF / Vault packs (35 sharded + DB-25 & DB-26 Global Vaults) = 93 Total DBs
           SINGLE_PASS_DB="false"
           case "$DB_ID" in
             DB-01|DB-02|DB-03|DB-04|DB-05|DB-06|DB-07|DB-08|DB-09|DB-10|DB-11|DB-13|DB-14|DB-15|DB-16|DB-24|DB-38|DB-39|DB-40|DB-46|DB-47|DB-48|DB-49|DB-50|DB-51|DB-52|DB-53|DB-54|DB-55|DB-56|DB-57|DB-58|DB-59|DB-60|DB-70|DB-71|DB-72|DB-73|DB-74|DB-75|DB-76|DB-77|DB-79|DB-80|DB-81|DB-82|DB-83|DB-84|DB-85|DB-86|DB-87|DB-88|DB-89|DB-90|DB-92|DB-93)
@@ -298,11 +292,19 @@ jobs:
 
           if [ "$BATCH_MODE" = "monthly_delta" ]; then
             echo "=== [${DB_ID}] Running 1st-of-Month Delta Refresh ==="
-            python scripts/harvest_individual_db.py               --db-id "$DB_ID"               --region "$REGION"               --batch-mode "monthly_delta"               $PRIV_FLAG
+            python scripts/harvest_individual_db.py \
+              --db-id "$DB_ID" \
+              --region "$REGION" \
+              --batch-mode "monthly_delta" \
+              $PRIV_FLAG
             push_changes "monthly_delta" "MONTHLY_SYNCED"
           elif [ "$SINGLE_PASS_DB" = "true" ]; then
             echo "=== [${DB_ID}] Running full single-pass harvest (Bio / Hotspot / Calendar / Regs / Anti-Troll / Paleo / Router) ==="
-            python scripts/harvest_individual_db.py               --db-id "$DB_ID"               --region "GLOBAL"               --batch-mode "full"               $PRIV_FLAG
+            python scripts/harvest_individual_db.py \
+              --db-id "$DB_ID" \
+              --region "GLOBAL" \
+              --batch-mode "full" \
+              $PRIV_FLAG
             push_changes "full" "DRAINED"
           elif [ "$BATCH_MODE" = "auto_all" ]; then
             ALL_BATCHES_DRAINED="true"
@@ -326,7 +328,11 @@ jobs:
 
                 LOG_FILE="/tmp/${DB_ID}_${REGION}_${MODE}.log"
                 echo "=== [${DB_ID} (${REGION})] Running ${MODE} ==="
-                python scripts/harvest_individual_db.py                   --db-id "$DB_ID"                   --region "$REGION"                   --batch-mode "$MODE"                   $PRIV_FLAG 2>&1 | tee "$LOG_FILE"
+                python scripts/harvest_individual_db.py \
+                  --db-id "$DB_ID" \
+                  --region "$REGION" \
+                  --batch-mode "$MODE" \
+                  $PRIV_FLAG 2>&1 | tee "$LOG_FILE"
 
                 if grep -q "\[DRAINED\]" "$LOG_FILE"; then
                   echo "=== [${DB_ID} (${REGION})] batch_${b} DRAINED ==="
@@ -348,7 +354,11 @@ jobs:
               push_changes "all_8_batches_complete" "DRAINED"
             fi
           else
-            python scripts/harvest_individual_db.py               --db-id "$DB_ID"               --region "$REGION"               --batch-mode "$BATCH_MODE"               $PRIV_FLAG
+            python scripts/harvest_individual_db.py \
+              --db-id "$DB_ID" \
+              --region "$REGION" \
+              --batch-mode "$BATCH_MODE" \
+              $PRIV_FLAG
             push_changes "$BATCH_MODE" "SINGLE_BATCH_DONE"
           fi
 
@@ -459,7 +469,15 @@ jobs:
           if [ "$REMAINING" -gt 0 ]; then
             echo "Holding 30-second cooldown before dispatching Wave #${NEXT_DEPTH}..."
             sleep 30
-            gh workflow run build_database.yml               --repo "${GITHUB_REPOSITORY}"               --ref main               -f target_dbs="${TARGET_DBS}"               -f batch_mode="${BATCH_MODE}"               -f exclude_private="${EXCLUDE_PRIVATE}"               -f max_jobs_per_wave="${MAX_WAVE}"               -f auto_chain="true"               -f chain_depth="${NEXT_DEPTH}"
+            gh workflow run build_database.yml \
+              --repo "${GITHUB_REPOSITORY}" \
+              --ref main \
+              -f target_dbs="${TARGET_DBS}" \
+              -f batch_mode="${BATCH_MODE}" \
+              -f exclude_private="${EXCLUDE_PRIVATE}" \
+              -f max_jobs_per_wave="${MAX_WAVE}" \
+              -f auto_chain="true" \
+              -f chain_depth="${NEXT_DEPTH}"
             echo "Dispatched continuation Wave #${NEXT_DEPTH} cleanly."
           else
             echo "All target shards for '${TARGET_DBS}' are DRAINED. Planetary harvest wave sequence complete!"
