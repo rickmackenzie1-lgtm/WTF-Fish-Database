@@ -1,69 +1,192 @@
-name: Build 33 Individual Planetary Databases (4-Pillar Matrix)
+name: Build 93 Planetary Lazy-Load Databases (4-Week Self-Chaining & Monthly Delta Matrix)
 
 on:
+  schedule:
+    # Automated 1st-of-the-Month Delta Upgrade Scrape (02:00 UTC) -> builds DB-89 + refreshes Live Species Radar & 12-Mo Calendars
+    - cron: "0 2 1 * *"
   workflow_dispatch:
     inputs:
       target_dbs:
-        description: "Comma-separated DB IDs (e.g. DB-29,DB-30,DB-31,DB-32,DB-33) or ALL_SPATIAL or ALL"
+        description: "ALL | ALL_SPATIAL | ALL_BIO | ALL_CALENDARS | ALL_ANTITROLL | ALL_OUTREACH | ALL_HOTSPOTS | ALL_PIONEER | MONTHLY_DELTA | or DB IDs (e.g. DB-01,DB-12,DB-91)"
         required: true
-        default: "ALL_SPATIAL"
+        default: "ALL"
       batch_mode:
-        description: "auto_all (drain all 8 batches) or specific batch (e.g. batch_1)"
+        description: "auto_all (drain all 8 global sector batches) | monthly_delta | full | or batch_1..batch_8"
         required: true
         default: "auto_all"
       exclude_private:
-        description: "Purge private land & farm dams (keeps paid public & booking-required venues)"
+        description: "Purge private land & farm dams (retains paid public & pre-booked commercial venues)"
         required: true
         type: boolean
         default: true
+      max_jobs_per_wave:
+        description: "Wave chunk cap (24 default; strictly <=240 to stay under GitHub's 256-job matrix cap) before auto-chaining next wave"
+        required: true
+        default: "24"
+      auto_chain:
+        description: "Automatically baton-pass & dispatch next wave until all selected DBs are DRAINED"
+        required: true
+        type: boolean
+        default: true
+      chain_depth:
+        description: "Internal self-chaining wave counter (safety cap at 120 waves)"
+        required: false
+        default: "1"
 
 permissions:
   contents: write
+  actions: write
+
+concurrency:
+  group: wtf-93db-planetary-harvester-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   select-matrix:
     runs-on: ubuntu-latest
     outputs:
+      has_work: ${{ steps.set-matrix.outputs.has_work }}
+      remaining_after_wave: ${{ steps.set-matrix.outputs.remaining_after_wave }}
+      total_pending: ${{ steps.set-matrix.outputs.total_pending }}
+      effective_target_dbs: ${{ steps.set-matrix.outputs.effective_target_dbs }}
+      effective_batch_mode: ${{ steps.set-matrix.outputs.effective_batch_mode }}
       matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
-      - name: Build job matrix
+      - name: Checkout repository for checkpoint ledger inspection
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Build wave-chunked job matrix from 93-DB registry & checkpoint ledger
         id: set-matrix
         shell: python
         run: |
           import json, os
+          from pathlib import Path
 
-          raw = "${{ github.event.inputs.target_dbs }}".strip().upper()
-          all_bio = [f"DB-{i:02d}" for i in range(1, 12)] + ["DB-13", "DB-14", "DB-15", "DB-16", "DB-24"]
-          all_spatial = ["DB-12", "DB-17", "DB-18", "DB-19", "DB-20", "DB-21", "DB-22", "DB-23", "DB-25", "DB-26", "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32", "DB-33"]
-          heavy_dbs = {"DB-12", "DB-17", "DB-18", "DB-21", "DB-22", "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32", "DB-33"}
-
-          if raw == "ALL":
-              selected = all_bio + all_spatial
-          elif raw == "ALL_SPATIAL":
-              selected = all_spatial
+          event_name = "${{ github.event_name }}"
+          if event_name == "schedule":
+              raw = "MONTHLY_DELTA"
+              batch_mode = "monthly_delta"
+              wave_cap = 30
           else:
-              selected = [x.strip() for x in raw.split(",") if x.strip()]
+              raw = "${{ github.event.inputs.target_dbs }}".strip().upper() or "ALL"
+              batch_mode = "${{ github.event.inputs.batch_mode }}".strip().lower() or "auto_all"
+              try:
+                  wave_cap = max(1, min(240, int("${{ github.event.inputs.max_jobs_per_wave }}".strip() or "24")))
+              except ValueError:
+                  wave_cap = 24
+
+          # Complete 93-Database Groupings (DB-01 .. DB-93 -> 0 gaps, 0 overlaps)
+          bio_core = [f"DB-{i:02d}" for i in range(1, 12)] + [
+              "DB-13", "DB-14", "DB-15", "DB-16", "DB-24",
+              "DB-50", "DB-51", "DB-52", "DB-53", "DB-54",
+              "DB-79", "DB-80", "DB-82", "DB-83", "DB-84", "DB-85"
+          ]
+          antitroll_packs = ["DB-73", "DB-74", "DB-75", "DB-76", "DB-77", "DB-78", "DB-81"]
+          crowd_hotspots = ["DB-38", "DB-39", "DB-40"]
+          spatial_core = [
+              "DB-12", "DB-17", "DB-18", "DB-19", "DB-20", "DB-21", "DB-22", "DB-23",
+              "DB-25", "DB-26", "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32",
+              "DB-34", "DB-35", "DB-36", "DB-37", "DB-45",
+              "DB-61", "DB-62", "DB-63", "DB-64", "DB-65", "DB-66"
+          ]
+          outreach_broker_clubs = [
+              "DB-33", "DB-41", "DB-42", "DB-43", "DB-44", "DB-60", "DB-67", "DB-68", "DB-69"
+          ]
+          calendar_regs_foundations = [
+              "DB-46", "DB-47", "DB-48", "DB-49", "DB-55", "DB-56", "DB-57",
+              "DB-58", "DB-59", "DB-70", "DB-71", "DB-72", "DB-86", "DB-87", "DB-88"
+          ]
+          pioneer_router_delta = ["DB-90", "DB-91", "DB-92", "DB-93", "DB-89"]
+
+          # 35 Heavy continental-sharded OSM / Marker / Outreach / Geofence packs (split across OC-AS, NA, SA-AF, EU-UK)
+          heavy_sharded_dbs = {
+              "DB-12", "DB-17", "DB-18", "DB-19", "DB-20", "DB-21", "DB-22", "DB-23",
+              "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32", "DB-33",
+              "DB-34", "DB-35", "DB-36", "DB-37", "DB-41", "DB-42", "DB-43", "DB-44",
+              "DB-45", "DB-61", "DB-62", "DB-63", "DB-64", "DB-65", "DB-66",
+              "DB-67", "DB-68", "DB-69", "DB-78", "DB-91"
+          }
+
+          all_93_ordered = [f"DB-{i:02d}" for i in range(1, 94)]
+
+          group_map = {
+              "ALL": all_93_ordered,
+              "ALL_93": all_93_ordered,
+              "ALL_SPATIAL": spatial_core + [d for d in outreach_broker_clubs if d != "DB-60"] + ["DB-78", "DB-91"],
+              "ALL_BIO": bio_core,
+              "ALL_ANTITROLL": antitroll_packs,
+              "ALL_HOTSPOTS": crowd_hotspots,
+              "ALL_OUTREACH": outreach_broker_clubs,
+              "ALL_CALENDARS": calendar_regs_foundations,
+              "ALL_PIONEER": pioneer_router_delta,
+              "MONTHLY_DELTA": [
+                  "DB-51", "DB-46", "DB-47", "DB-48", "DB-49", "DB-55", "DB-56", "DB-57",
+                  "DB-58", "DB-70", "DB-71", "DB-72", "DB-86", "DB-87", "DB-88",
+                  "DB-91", "DB-92", "DB-89", "DB-90"
+              ],
+          }
+
+          if raw in group_map:
+              selected_dbs = group_map[raw]
+          else:
+              selected_dbs = [x.strip() for x in raw.split(",") if x.strip()]
+
+          # Load checkpoint_ledger.json so already-DRAINED shards are skipped automatically on wave baton-passes
+          ledger_path = Path("data/packs/checkpoint_ledger.json")
+          drained_keys = set()
+          if ledger_path.exists() and batch_mode == "auto_all" and raw != "MONTHLY_DELTA":
+              try:
+                  ledger_data = json.loads(ledger_path.read_text(encoding="utf-8"))
+                  for k, meta in ledger_data.get("completed_shards", {}).items():
+                      if isinstance(meta, dict) and meta.get("status") == "DRAINED":
+                          drained_keys.add(k)
+              except Exception as exc:
+                  print(f"Warning: could not parse checkpoint_ledger.json ({exc}); continuing cleanly.")
+
+          candidates = []
+          for db_id in selected_dbs:
+              if db_id in heavy_sharded_dbs and batch_mode != "monthly_delta":
+                  for reg in ("OC-AS", "NA", "SA-AF", "EU-UK"):
+                      shard_key = f"{db_id}::{reg}"
+                      if shard_key not in drained_keys:
+                          candidates.append({"db_id": db_id, "region": reg, "shard_key": shard_key})
+              else:
+                  shard_key = f"{db_id}::GLOBAL"
+                  if shard_key not in drained_keys:
+                      candidates.append({"db_id": db_id, "region": "GLOBAL", "shard_key": shard_key})
+
+          total_pending = len(candidates)
+          wave_slice = candidates[:wave_cap]
+          remaining_after_wave = max(0, total_pending - len(wave_slice))
 
           include = []
-          idx = 0
-          for db in selected:
-              if db in heavy_dbs:
-                  for reg in ("OC-AS", "NA", "SA-AF", "EU-UK"):
-                      stagger = 5 if (idx % 2 == 0) else 25
-                      include.append({"db_id": db, "region": reg, "label": f"{db} ({reg})", "stagger": stagger})
-                      idx += 1
-              else:
-                  stagger = 5 if (idx % 2 == 0) else 25
-                  include.append({"db_id": db, "region": "GLOBAL", "label": f"{db} (GLOBAL)", "stagger": stagger})
-                  idx += 1
+          for idx, item in enumerate(wave_slice):
+              stagger = 5 if (idx % 2 == 0) else 25
+              include.append({
+                  "db_id": item["db_id"],
+                  "region": item["region"],
+                  "shard_key": item["shard_key"],
+                  "label": f"{item['db_id']} ({item['region']})",
+                  "stagger": stagger,
+              })
 
+          has_work = "true" if len(include) > 0 else "false"
           matrix_json = json.dumps({"include": include})
-          print("Matrix:", matrix_json)
-          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+          print(f"Total pending shards: {total_pending} | Selected for this wave: {len(include)} | Remaining after wave: {remaining_after_wave}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"has_work={has_work}\n")
+              fh.write(f"total_pending={total_pending}\n")
+              fh.write(f"remaining_after_wave={remaining_after_wave}\n")
+              fh.write(f"effective_target_dbs={raw}\n")
+              fh.write(f"effective_batch_mode={batch_mode}\n")
               fh.write(f"matrix={matrix_json}\n")
 
   build-packs:
     needs: select-matrix
+    if: needs.select-matrix.outputs.has_work == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
@@ -82,76 +205,115 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies
+      - name: Install harvester dependencies
         run: |
           python -m pip install --upgrade pip
           pip install requests numpy pillow osmium
 
-      - name: Build & push ${{ matrix.label }} (${{ github.event.inputs.batch_mode }})
+      - name: Build, checkpoint & push ${{ matrix.label }} (${{ needs.select-matrix.outputs.effective_batch_mode }})
         env:
           DB_ID: ${{ matrix.db_id }}
           REGION: ${{ matrix.region }}
+          SHARD_KEY: ${{ matrix.shard_key }}
           STAGGER_SEC: ${{ matrix.stagger }}
-          BATCH_MODE: ${{ github.event.inputs.batch_mode }}
-          EXCLUDE_PRIVATE: ${{ github.event.inputs.exclude_private }}
+          BATCH_MODE: ${{ needs.select-matrix.outputs.effective_batch_mode }}
+          EXCLUDE_PRIVATE: ${{ github.event.inputs.exclude_private || 'true' }}
         run: |
           set -euo pipefail
 
-          echo "=== Staggered slot buffer: waiting ${STAGGER_SEC}s so the 2 active runners never collide ==="
+          echo "=== Staggered slot buffer: waiting ${STAGGER_SEC}s so the 2 active runners do not collide ==="
           sleep "$STAGGER_SEC"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          PRIV_FLAG=""
-          if [ "$EXCLUDE_PRIVATE" = "true" ]; then
-            PRIV_FLAG="--exclude-private"
+          PRIV_FLAG="--exclude-private"
+          if [ "$EXCLUDE_PRIVATE" = "false" ]; then
+            PRIV_FLAG=""
           fi
+
+          mark_shard_checkpoint() {
+            local status_val="$1"
+            local last_mode="$2"
+            python - "$SHARD_KEY" "$DB_ID" "$REGION" "$status_val" "$last_mode" <<'PYEOF'
+          import json, sys
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          shard_key, db_id, region, status_val, last_mode = sys.argv[1:6]
+          ledger_file = Path("data/packs/checkpoint_ledger.json")
+          ledger_file.parent.mkdir(parents=True, exist_ok=True)
+          data = {"schema_version": "7.2", "completed_shards": {}}
+          if ledger_file.exists():
+              try:
+                  data = json.loads(ledger_file.read_text(encoding="utf-8"))
+              except Exception:
+                  pass
+          data.setdefault("completed_shards", {})[shard_key] = {
+              "db_id": db_id,
+              "region": region,
+              "status": status_val,
+              "last_mode": last_mode,
+              "updated_utc": datetime.now(timezone.utc).isoformat(),
+          }
+          ledger_file.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+          PYEOF
+          }
 
           push_changes() {
             local label="$1"
-            if [ -z "$(git status --porcelain data/packs)" ]; then
-              echo "No new files to commit for $label"
-              return 0
-            fi
-            git add data/packs
-            git commit -m "Build ${DB_ID} (${REGION}) (${label})" || return 0
-            for attempt in 1 2 3 4 5 6 7 8; do
-              if git pull --rebase origin main && git push origin HEAD:main; then
-                echo "Pushed ${DB_ID} (${REGION}) (${label}) successfully."
+            local shard_status="${2:-PARTIAL}"
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
+              git pull --rebase origin main || true
+              mark_shard_checkpoint "$shard_status" "$label"
+              if [ -z "$(git status --porcelain data/packs)" ]; then
+                echo "No changes to commit for ${DB_ID} (${REGION}) [${label}]"
                 return 0
               fi
-              echo "Push retry ${attempt}/8 for ${DB_ID} (${REGION}) (${label})..."
+              git add data/packs
+              git commit -m "Build ${DB_ID} (${REGION}) [${label} -> ${shard_status}]" || true
+              if git pull --rebase origin main && git push origin HEAD:main; then
+                echo "Pushed ${DB_ID} (${REGION}) [${label} -> ${shard_status}] cleanly."
+                return 0
+              fi
+              echo "Push retry ${attempt}/10 for ${DB_ID} (${REGION})..."
               sleep $((attempt * 5))
             done
-            echo "Failed to push ${DB_ID} (${REGION}) (${label}) after 8 attempts."
+            echo "Failed to push ${DB_ID} (${REGION}) after 10 attempts."
             return 1
           }
 
           START_TS=$(date +%s)
-          MAX_RUNTIME_SEC=$((310 * 60))
+          # 300-minute clean soft checkpoint ceiling (60 minutes below GitHub's 360-minute hard job timeout)
+          MAX_RUNTIME_SEC=$((300 * 60))
 
-          IS_BIO="false"
+          # 56 Single-pass packs (Bio, Crowd Hotspots, Calendars, Entry Regs, Anti-Troll Bio, Botany, Paleo, Router, Delta, Ledger)
+          # vs 37 Multi-batch OSM PBF / Vault packs (35 sharded + DB-25 & DB-26 Global Vaults) = 93 Total DBs
+          SINGLE_PASS_DB="false"
           case "$DB_ID" in
-            DB-01|DB-02|DB-03|DB-04|DB-05|DB-06|DB-07|DB-08|DB-09|DB-10|DB-11|DB-13|DB-14|DB-15|DB-16|DB-24)
-              IS_BIO="true"
+            DB-01|DB-02|DB-03|DB-04|DB-05|DB-06|DB-07|DB-08|DB-09|DB-10|DB-11|DB-13|DB-14|DB-15|DB-16|DB-24|DB-38|DB-39|DB-40|DB-46|DB-47|DB-48|DB-49|DB-50|DB-51|DB-52|DB-53|DB-54|DB-55|DB-56|DB-57|DB-58|DB-59|DB-60|DB-70|DB-71|DB-72|DB-73|DB-74|DB-75|DB-76|DB-77|DB-79|DB-80|DB-81|DB-82|DB-83|DB-84|DB-85|DB-86|DB-87|DB-88|DB-89|DB-90|DB-92|DB-93)
+              SINGLE_PASS_DB="true"
               ;;
           esac
 
-          if [ "$IS_BIO" = "true" ]; then
-            echo "=== [${DB_ID}] Running single full biological harvest ==="
-            python scripts/harvest_individual_db.py \
-              --db-id "$DB_ID" \
-              --region "GLOBAL" \
-              --batch-mode "full"
-            push_changes "full"
+          if [ "$BATCH_MODE" = "monthly_delta" ]; then
+            echo "=== [${DB_ID}] Running 1st-of-Month Delta Refresh ==="
+            python scripts/harvest_individual_db.py               --db-id "$DB_ID"               --region "$REGION"               --batch-mode "monthly_delta"               $PRIV_FLAG
+            push_changes "monthly_delta" "MONTHLY_SYNCED"
+          elif [ "$SINGLE_PASS_DB" = "true" ]; then
+            echo "=== [${DB_ID}] Running full single-pass harvest (Bio / Hotspot / Calendar / Regs / Anti-Troll / Paleo / Router) ==="
+            python scripts/harvest_individual_db.py               --db-id "$DB_ID"               --region "GLOBAL"               --batch-mode "full"               $PRIV_FLAG
+            push_changes "full" "DRAINED"
           elif [ "$BATCH_MODE" = "auto_all" ]; then
+            ALL_BATCHES_DRAINED="true"
             for b in 1 2 3 4 5 6 7 8; do
               p=1
               while true; do
                 NOW_TS=$(date +%s)
                 if [ $((NOW_TS - START_TS)) -ge "$MAX_RUNTIME_SEC" ]; then
-                  echo "Soft runtime ceiling reached cleanly for ${DB_ID} (${REGION}). Holding 30s cooldown then exiting 0."
+                  echo "300-minute soft checkpoint ceiling reached for ${DB_ID} (${REGION}). Saving partial progress, holding 30s cooldown, and exiting 0 for next wave."
+                  ALL_BATCHES_DRAINED="false"
+                  push_changes "checkpoint_b${b}_p${p}" "PARTIAL_CHECKPOINT"
                   sleep 30
                   exit 0
                 fi
@@ -164,17 +326,14 @@ jobs:
 
                 LOG_FILE="/tmp/${DB_ID}_${REGION}_${MODE}.log"
                 echo "=== [${DB_ID} (${REGION})] Running ${MODE} ==="
-                python scripts/harvest_individual_db.py \
-                  --db-id "$DB_ID" \
-                  --region "$REGION" \
-                  --batch-mode "$MODE" \
-                  $PRIV_FLAG 2>&1 | tee "$LOG_FILE"
-
-                push_changes "$MODE"
+                python scripts/harvest_individual_db.py                   --db-id "$DB_ID"                   --region "$REGION"                   --batch-mode "$MODE"                   $PRIV_FLAG 2>&1 | tee "$LOG_FILE"
 
                 if grep -q "\[DRAINED\]" "$LOG_FILE"; then
-                  echo "=== [${DB_ID} (${REGION})] batch_${b} 100% DRAINED ==="
+                  echo "=== [${DB_ID} (${REGION})] batch_${b} DRAINED ==="
+                  push_changes "$MODE" "BATCH_${b}_DRAINED"
                   break
+                else
+                  push_changes "$MODE" "IN_PROGRESS"
                 fi
 
                 p=$((p + 1))
@@ -184,14 +343,124 @@ jobs:
                 fi
               done
             done
+
+            if [ "$ALL_BATCHES_DRAINED" = "true" ]; then
+              push_changes "all_8_batches_complete" "DRAINED"
+            fi
           else
-            python scripts/harvest_individual_db.py \
-              --db-id "$DB_ID" \
-              --region "$REGION" \
-              --batch-mode "$BATCH_MODE" \
-              $PRIV_FLAG
-            push_changes "$BATCH_MODE"
+            python scripts/harvest_individual_db.py               --db-id "$DB_ID"               --region "$REGION"               --batch-mode "$BATCH_MODE"               $PRIV_FLAG
+            push_changes "$BATCH_MODE" "SINGLE_BATCH_DONE"
           fi
 
-          echo "=== Finished ${DB_ID} (${REGION}). Holding 30-second cooldown before next queued DB starts ==="
+          echo "=== Finished ${DB_ID} (${REGION}). Holding 30-second port & git cooldown before next queued runner starts ==="
           sleep 30
+
+  chain-next-wave:
+    needs: [select-matrix, build-packs]
+    if: always() && needs.select-matrix.outputs.has_work == 'true' && github.event_name == 'workflow_dispatch' && github.event.inputs.auto_chain == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout latest main to inspect updated checkpoint ledger
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+
+      - name: Check remaining un-drained shards & baton-pass next wave if needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_DBS: ${{ needs.select-matrix.outputs.effective_target_dbs }}
+          BATCH_MODE: ${{ needs.select-matrix.outputs.effective_batch_mode }}
+          EXCLUDE_PRIVATE: ${{ github.event.inputs.exclude_private || 'true' }}
+          MAX_WAVE: ${{ github.event.inputs.max_jobs_per_wave || '24' }}
+          CUR_DEPTH: ${{ github.event.inputs.chain_depth || '1' }}
+        run: |
+          set -euo pipefail
+
+          if [ "$BATCH_MODE" != "auto_all" ]; then
+            echo "Batch mode is '${BATCH_MODE}' (not auto_all); no continuation wave required."
+            exit 0
+          fi
+
+          NEXT_DEPTH=$((CUR_DEPTH + 1))
+          if [ "$NEXT_DEPTH" -gt 120 ]; then
+            echo "Safety ceiling of 120 chained waves reached. Stopping auto-chain cleanly."
+            exit 0
+          fi
+
+          REMAINING=$(python - "$TARGET_DBS" <<'PYEOF'
+          import json, sys
+          from pathlib import Path
+
+          raw = sys.argv[1].strip().upper()
+          bio_core = [f"DB-{i:02d}" for i in range(1, 12)] + [
+              "DB-13", "DB-14", "DB-15", "DB-16", "DB-24",
+              "DB-50", "DB-51", "DB-52", "DB-53", "DB-54",
+              "DB-79", "DB-80", "DB-82", "DB-83", "DB-84", "DB-85"
+          ]
+          antitroll_packs = ["DB-73", "DB-74", "DB-75", "DB-76", "DB-77", "DB-78", "DB-81"]
+          crowd_hotspots = ["DB-38", "DB-39", "DB-40"]
+          spatial_core = [
+              "DB-12", "DB-17", "DB-18", "DB-19", "DB-20", "DB-21", "DB-22", "DB-23",
+              "DB-25", "DB-26", "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32",
+              "DB-34", "DB-35", "DB-36", "DB-37", "DB-45",
+              "DB-61", "DB-62", "DB-63", "DB-64", "DB-65", "DB-66"
+          ]
+          outreach_broker_clubs = ["DB-33", "DB-41", "DB-42", "DB-43", "DB-44", "DB-60", "DB-67", "DB-68", "DB-69"]
+          calendar_regs_foundations = [
+              "DB-46", "DB-47", "DB-48", "DB-49", "DB-55", "DB-56", "DB-57",
+              "DB-58", "DB-59", "DB-70", "DB-71", "DB-72", "DB-86", "DB-87", "DB-88"
+          ]
+          pioneer_router_delta = ["DB-90", "DB-91", "DB-92", "DB-93", "DB-89"]
+          heavy_sharded_dbs = {
+              "DB-12", "DB-17", "DB-18", "DB-19", "DB-20", "DB-21", "DB-22", "DB-23",
+              "DB-27", "DB-28", "DB-29", "DB-30", "DB-31", "DB-32", "DB-33",
+              "DB-34", "DB-35", "DB-36", "DB-37", "DB-41", "DB-42", "DB-43", "DB-44",
+              "DB-45", "DB-61", "DB-62", "DB-63", "DB-64", "DB-65", "DB-66",
+              "DB-67", "DB-68", "DB-69", "DB-78", "DB-91"
+          }
+          all_93_ordered = [f"DB-{i:02d}" for i in range(1, 94)]
+          group_map = {
+              "ALL": all_93_ordered,
+              "ALL_93": all_93_ordered,
+              "ALL_SPATIAL": spatial_core + [d for d in outreach_broker_clubs if d != "DB-60"] + ["DB-78", "DB-91"],
+              "ALL_BIO": bio_core,
+              "ALL_ANTITROLL": antitroll_packs,
+              "ALL_HOTSPOTS": crowd_hotspots,
+              "ALL_OUTREACH": outreach_broker_clubs,
+              "ALL_CALENDARS": calendar_regs_foundations,
+              "ALL_PIONEER": pioneer_router_delta,
+          }
+          selected = group_map.get(raw, [x.strip() for x in raw.split(",") if x.strip()])
+          ledger_path = Path("data/packs/checkpoint_ledger.json")
+          drained = set()
+          if ledger_path.exists():
+              try:
+                  d = json.loads(ledger_path.read_text(encoding="utf-8"))
+                  for k, meta in d.get("completed_shards", {}).items():
+                      if isinstance(meta, dict) and meta.get("status") == "DRAINED":
+                          drained.add(k)
+              except Exception:
+                  pass
+          rem = 0
+          for db in selected:
+              if db in heavy_sharded_dbs:
+                  for reg in ("OC-AS", "NA", "SA-AF", "EU-UK"):
+                      if f"{db}::{reg}" not in drained:
+                          rem += 1
+              else:
+                  if f"{db}::GLOBAL" not in drained:
+                      rem += 1
+          print(rem)
+          PYEOF
+          )
+
+          echo "Remaining un-drained shards across target '${TARGET_DBS}': ${REMAINING}"
+          if [ "$REMAINING" -gt 0 ]; then
+            echo "Holding 30-second cooldown before dispatching Wave #${NEXT_DEPTH}..."
+            sleep 30
+            gh workflow run build_database.yml               --repo "${GITHUB_REPOSITORY}"               --ref main               -f target_dbs="${TARGET_DBS}"               -f batch_mode="${BATCH_MODE}"               -f exclude_private="${EXCLUDE_PRIVATE}"               -f max_jobs_per_wave="${MAX_WAVE}"               -f auto_chain="true"               -f chain_depth="${NEXT_DEPTH}"
+            echo "Dispatched continuation Wave #${NEXT_DEPTH} cleanly."
+          else
+            echo "All target shards for '${TARGET_DBS}' are DRAINED. Planetary harvest wave sequence complete!"
+          fi
