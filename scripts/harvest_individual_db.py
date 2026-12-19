@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """
-WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.1
+WTF - Whats That Fish (Water • Track • Field • HSE) Planetary Database Harvester v3.9.2
 Builds individual, self-contained SQLite + R-Tree + FTS5 + CSV + SQL.gz database packs
 across all 33 Water, Track, Field, HSE, Biological, Curated Vault, and Outreach packs.
 
-v3.9.1 Upgrades:
+v3.9.2 Upgrades:
+- Forced IPv4 (-4) on curl downloads to prevent GitHub Actions IPv6 curl (7) connection refusals
+- Extended Geofabrik retry backoff to 6 attempts (15s..90s)
 - Raised per_sector_ceiling to 5000 (spatial) and 4000 (vault) so each PBF is parsed ONCE instead of 15+ passes
 - Added DB-29 (Reservoirs, Dams, Weirs, Lakes, Named Rivers, Jetties, Wrecks & Beaches)
 - Added DB-30 (Dedicated Tackle & Bait + Dedicated Marine/Boat/Chandlery/Dive + Marine Fuel)
@@ -46,8 +48,8 @@ try:
 except ImportError:
     osmium = None
 
-SCHEMA_VERSION = "3.9.1"
-USER_AGENT = "WTF-Planetary-Harvester/3.9.1 (+https://openwatertrolling.com.au)"
+SCHEMA_VERSION = "3.9.2"
+USER_AGENT = "WTF-Planetary-Harvester/3.9.2 (+https://openwatertrolling.com.au)"
 
 # 32 Global Geofabrik Regional PBF Extracts (grouped cleanly into 8 x 4-sector micro-batches)
 GEOFABRIK_SECTOR_EXTRACTS: List[Tuple[str, str]] = [
@@ -909,7 +911,7 @@ def _prune_pbf_cache(cache_dir: Path, keep_sectors: set[str], max_bytes: int = 2
 
 
 # ---------------------------------------------------------------------------
-# GEOFABRIK PBF STREAMER (CACHED + RESUMABLE CURL + HARD FAIL ON NETWORK DROP)
+# GEOFABRIK PBF STREAMER (CACHED + IPV4 RESUMABLE CURL + HARD FAIL ON DROP)
 # ---------------------------------------------------------------------------
 def query_geofabrik_extract(
     db_id: str,
@@ -1000,10 +1002,11 @@ def query_geofabrik_extract(
             print(f"[{db_id}] Using cached {sector_code} ({size_mb:.1f} MB). Parsing...", flush=True)
         else:
             downloaded = False
-            for attempt in range(1, 5):
-                print(f"[{db_id}] Downloading {sector_code} (attempt {attempt}/4, resume enabled)...", flush=True)
+            for attempt in range(1, 7):
+                print(f"[{db_id}] Downloading {sector_code} (attempt {attempt}/6, IPv4 + resume enabled)...", flush=True)
                 cmd = [
                     "curl",
+                    "-4",
                     "-fL",
                     "-sS",
                     "-C",
@@ -1011,7 +1014,7 @@ def query_geofabrik_extract(
                     "-w",
                     "HTTP_CODE:%{http_code}",
                     "--connect-timeout",
-                    "25",
+                    "30",
                     "--speed-time",
                     "60",
                     "--speed-limit",
@@ -1033,12 +1036,12 @@ def query_geofabrik_extract(
                 print(f"[{db_id}] Geofabrik {sector_code} interrupted (rc={res.returncode}): {err_msg}", flush=True)
                 if "416" in err_msg:
                     cached_pbf.unlink(missing_ok=True)
-                time.sleep(5.0 * attempt)
+                time.sleep(15.0 * attempt)
 
             if not downloaded:
                 cached_pbf.unlink(missing_ok=True)
                 done_marker.unlink(missing_ok=True)
-                raise RuntimeError(f"[{db_id}] Geofabrik download failed for {sector_code} after 4 attempts")
+                raise RuntimeError(f"[{db_id}] Geofabrik download failed for {sector_code} after 6 attempts")
 
         handler = _OsmFilterHandler()
         if include_ways:
@@ -1698,7 +1701,7 @@ def build_biological_pack(db_id: str, cfg: Dict, pack_dir: Path) -> int:
 # MAIN CLI ENTRYPOINT
 # ---------------------------------------------------------------------------
 def main() -> int:
-    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.1")
+    parser = argparse.ArgumentParser(description="WTF Planetary Database Harvester v3.9.2")
     parser.add_argument("--db-id", required=True, help="Target DB ID (e.g. DB-29)")
     parser.add_argument("--region", default="GLOBAL", help="Continental shard: GLOBAL, OC-AS, NA, SA-AF, or EU-UK")
     parser.add_argument(
