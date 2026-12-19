@@ -45,12 +45,17 @@ jobs:
               selected = [x.strip() for x in raw.split(",") if x.strip()]
 
           include = []
+          idx = 0
           for db in selected:
               if db in heavy_dbs:
                   for reg in ("OC-AS", "NA", "SA-AF", "EU-UK"):
-                      include.append({"db_id": db, "region": reg, "label": f"{db} ({reg})"})
+                      stagger = 5 if (idx % 2 == 0) else 25
+                      include.append({"db_id": db, "region": reg, "label": f"{db} ({reg})", "stagger": stagger})
+                      idx += 1
               else:
-                  include.append({"db_id": db, "region": "GLOBAL", "label": f"{db} (GLOBAL)"})
+                  stagger = 5 if (idx % 2 == 0) else 25
+                  include.append({"db_id": db, "region": "GLOBAL", "label": f"{db} (GLOBAL)", "stagger": stagger})
+                  idx += 1
 
           matrix_json = json.dumps({"include": include})
           print("Matrix:", matrix_json)
@@ -63,7 +68,7 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 2
       matrix: ${{ fromJson(needs.select-matrix.outputs.matrix) }}
 
     steps:
@@ -86,10 +91,14 @@ jobs:
         env:
           DB_ID: ${{ matrix.db_id }}
           REGION: ${{ matrix.region }}
+          STAGGER_SEC: ${{ matrix.stagger }}
           BATCH_MODE: ${{ github.event.inputs.batch_mode }}
           EXCLUDE_PRIVATE: ${{ github.event.inputs.exclude_private }}
         run: |
           set -euo pipefail
+
+          echo "=== Staggered slot buffer: waiting ${STAGGER_SEC}s so the 2 active runners never collide ==="
+          sleep "$STAGGER_SEC"
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -113,7 +122,7 @@ jobs:
                 return 0
               fi
               echo "Push retry ${attempt}/8 for ${DB_ID} (${REGION}) (${label})..."
-              sleep $((attempt * 4))
+              sleep $((attempt * 5))
             done
             echo "Failed to push ${DB_ID} (${REGION}) (${label}) after 8 attempts."
             return 1
@@ -142,7 +151,8 @@ jobs:
               while true; do
                 NOW_TS=$(date +%s)
                 if [ $((NOW_TS - START_TS)) -ge "$MAX_RUNTIME_SEC" ]; then
-                  echo "Soft runtime ceiling reached cleanly for ${DB_ID} (${REGION}). Exiting 0."
+                  echo "Soft runtime ceiling reached cleanly for ${DB_ID} (${REGION}). Holding 30s cooldown then exiting 0."
+                  sleep 30
                   exit 0
                 fi
 
@@ -182,3 +192,6 @@ jobs:
               $PRIV_FLAG
             push_changes "$BATCH_MODE"
           fi
+
+          echo "=== Finished ${DB_ID} (${REGION}). Holding 30-second cooldown before next queued DB starts ==="
+          sleep 30
